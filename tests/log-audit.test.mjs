@@ -214,6 +214,28 @@ test("classifyLine drops passing pytest rows whose test name names an exception"
   assert.equal(classifyLine("deploy finished: PASSED"), null);
 });
 
+test("classifyLine drops unittest success rows whose docstring names a level", () => {
+  // Real samples from live-ops/monitor-funding-data/log/commit-hook.20261202.log
+  // and publish-binary.20261202.log (2 rows each, 2026-12-02): unittest -v prints
+  // the docstring first and the outcome last. Both docstrings name `ERROR` as the
+  // behaviour under test, so the exception-class pattern counted passing tests as
+  // failures and the project showed up with a false signature.
+  const passing = [
+    "unit 未注册（运维尚未 install）不得产生 ERROR 行，返回码仍为 1。 ... ok",
+    "unit 已存在但没有 env-fingerprint 属真实缺陷，必须保留 ERROR。 ... ok",
+    "test_x (test_set_systemd.VerifyUnitStateTest.test_x) ... skipped 'needs systemd'",
+  ];
+  for (const line of passing) assert.equal(classifyLine(line), null, `expected noise: ${line}`);
+  // A failing unittest row keeps counting (its outcome token is not `ok`), and a
+  // real record that merely ends in `... ok` still carries its declared level.
+  assert.equal(classifyLine("test_x (t.C) ... FAIL"), null);
+  assert.equal(classifyLine("[ERROR] stage failed ... ok"), "error");
+  assert.equal(
+    classifyLine("2026-12-03 03:48:03 | ERROR | test failed: verify_asset_parse"),
+    "error",
+  );
+});
+
 test("classifyLine judges structured records by declared level/status", () => {
   const pass = JSON.stringify({ status: "PASS", checks: [{ expected: "日志含 ERROR 级别" }] });
   assert.equal(classifyLine(pass), null);
@@ -511,6 +533,27 @@ test("discoverLogDirs skips tests/ and per-test .tmp* scratch dirs", async () =>
   }
 });
 
+// Scratch harnesses print deliberate failures. 2026-12-03:
+// `funding_rate_collector-2611/tmp/test-set-systemd-workdir/log` supplied both of
+// the project's lines, because `skipLogSubdirs` only covered `log/tmp`, not
+// `tmp/log`. Every `tmp`/`temp` parent found in that round was such a harness.
+test("discoverLogDirs skips tmp/ and temp/ scratch trees", async () => {
+  const tmp = makeFixtureDir("audit-skip-tmp");
+  try {
+    await fs.promises.mkdir(path.join(tmp, "proj", "tmp", "case", "log"), { recursive: true });
+    await fs.promises.mkdir(path.join(tmp, "proj", "temp", "case", "log"), { recursive: true });
+    await fs.promises.mkdir(path.join(tmp, "proj", "log"), { recursive: true });
+    const found = discoverLogDirs(tmp, 6, new Set(["tmp", "temp", ".git"]), new Set(["scripts"]));
+    assert.deepEqual(
+      found.map((d) => path.relative(tmp, d)),
+      [path.join("proj", "log")],
+      "only the project runtime log is audited",
+    );
+  } finally {
+    await fs.promises.rm(tmp, { recursive: true, force: true });
+  }
+});
+
 test("collectLogFiles descends one level and skips archive subdirs", async () => {
   const tmp = makeFixtureDir("audit-nested");
   try {
@@ -642,6 +685,48 @@ test("scanFile parks an oversized undated head until the first timestamp decides
     assert.equal(seen.length, 0, "an oversized stale head must not be reported");
     assert.equal(result.matches, 0);
     assert.ok(result.stale >= limits.maxMatchesPerFile, "the parked head is counted as stale");
+  } finally {
+    await fs.promises.rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test("scanFile suppresses the frames of an Exception ignored guard", async () => {
+  const tmp = makeFixtureDir("audit-exception-ignored");
+  try {
+    const dir = path.join(tmp, "log", "app");
+    await fs.promises.mkdir(dir, { recursive: true });
+    const limits = { maxFileBytes: 10 * 1024 * 1024, maxMatchesPerFile: 500 };
+    const since = Date.now() - 24 * 3600 * 1000;
+    const stamp = localStamp(new Date(Date.now() - 60_000));
+    const guard = [
+      "Exception ignored in: <Finalize object, dead>",
+      "Traceback (most recent call last):",
+      '  File "/opt/miniconda3/lib/python3.12/multiprocessing/util.py", line 227, in __call__',
+      "    res = self._callback(*self._args, **self._kwargs)",
+      '  File "/opt/miniconda3/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup',
+      "    sem_unlink(name)",
+      "FileNotFoundError: [Errno 2] No such file or directory",
+    ];
+    // Real shape (spike/spike-event-liquidity-provision/log/train-full-portfolio.out):
+    // a Pool shutdown prints six such guards, and the tail's FileNotFoundError
+    // was counted as a failure every day.
+    const file = path.join(dir, "train.out");
+    await fs.promises.writeFile(
+      file,
+      `${guard.join("\n")}\n${stamp} INFO training finished\n` +
+        `${stamp} ERROR real failure after the guard\n` +
+        "Traceback (most recent call last):\nKeyError: 'trade_date'\n",
+    );
+    const seen = [];
+    const result = await scanFile(file, since, limits, (m) => seen.push(m.text.trim()));
+    // The guard contributes nothing; the ERROR record after it and its own
+    // traceback still count, proving the suppression ends at a real record.
+    assert.equal(result.matches, 3, "the guard block is dropped, the later failure is not");
+    assert.deepEqual(seen, [
+      `${stamp} ERROR real failure after the guard`,
+      "Traceback (most recent call last):",
+      "KeyError: 'trade_date'",
+    ]);
   } finally {
     await fs.promises.rm(tmp, { recursive: true, force: true });
   }

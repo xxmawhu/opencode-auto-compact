@@ -62,6 +62,15 @@ export const DEFAULTS = {
     // isolation fix requested in issue 7852625f could never show a clean log.
     "test",
     "tests",
+    // Projects park one-off scratch harnesses under `tmp/<case>/log/`
+    // (`funding_rate_collector-2611/tmp/test-set-systemd-workdir/log`), and their
+    // negative cases print `ERROR workdir check failed` on purpose. 2026-12-03:
+    // that tree supplied all 2 lines attributed to the project for the day, so the
+    // `skipLogSubdirs` exclusion of `tmp` only covered `log/tmp`, not `tmp/log`.
+    // Every discovery of a `tmp`/`temp` parent in this round landed in such a
+    // harness (9 trees, 0 runtime logs), so exclude the parent outright.
+    "tmp",
+    "temp",
     // `~/.local` trees hold per-account homes (`.local/bin/log`,
     // `.local/share/<tool>/log`). Their logs belong to the OpenCode/ULW-PM
     // runtime, not to a project under audit, and they duplicate every project.
@@ -195,10 +204,33 @@ const NOISE_PATTERNS = [
   // `FAILED`/`ERROR` rows stay countable (their traceback lines carry the class).
   // The `::` requirement keeps ordinary prose ending in `PASSED` out of reach.
   /::\S*\s+(?:PASSED|SKIPPED|XPASS)(?:\s+\[\s*\d+%\])?\s*$/,
+  // Python prints `Exception ignored in:` when a destructor/finalizer cannot
+  // raise: the block that follows is a shutdown-time cleanup message, not a
+  // failure path. Real sample (spike/spike-event-liquidity-provision/
+  // log/train-full-portfolio.out, 12 lines/day): six `Finalize object, dead`
+  // blocks whose traceback ends in `sem_unlink(name)` →
+  // `FileNotFoundError: [Errno 2]`. The head is noise here; scanFile suppresses
+  // the frames that belong to it (see `ignoredExceptionBlock`).
+  /^Exception ignored in:/,
 ];
 
 export function isNoise(line) {
   if (NOISE_PATTERNS.some((re) => re.test(line))) return true;
+  // unittest verbose success rows end in `... ok` / `... skipped`, and the
+  // docstring above may name the level it asserts. Real samples
+  // (live-ops/monitor-funding-data/log/commit-hook.20261202.log, 2 rows × 2 files):
+  //   unit 未注册（运维尚未 install）不得产生 ERROR 行，返回码仍为 1。 ... ok
+  //   unit 已存在但没有 env-fingerprint 属真实缺陷，必须保留 ERROR。 ... ok
+  // The outcome token decides, not the prose: `... FAIL` / `... ERROR` rows and
+  // any line with a declared level column stay countable.
+  if (/\.\.\.\s+(?:ok|skipped)\s*$/i.test(line)) {
+    // The outcome token decides, not the prose: a row that declares its level in
+    // a leading column (`[ERROR] step ... ok`) is a real record and stays
+    // countable. A unittest row has no declared level, so its docstring naming
+    // `ERROR` must not turn a passing test into a failure.
+    const leadingLevel = /^\s*\[(?:ERROR|CRITICAL|FATAL|WARNING|WARN)\]/.test(line);
+    if (declaredLevel(line) == null && !leadingLevel) return true;
+  }
   // Summary counters: `check done: ERROR 0 / WARN 0 / INFO 0` is a clean run.
   // A nonzero counter on the same line still reports a failure, so the zero
   // test alone must not hide it.
@@ -592,6 +624,12 @@ export async function scanFile(file, sinceMs, limits, onMatch) {
   // `check-funding_rate_api/log/qa/cron.log` carried ~400 undated
   // `ModuleNotFoundError` frames ahead of its first stamp.
   const headPending = [];
+  // Python's `Exception ignored in:` guard: the head is noise, and every frame
+  // that follows it belongs to that guard. Suppressing the block as a unit stops
+  // its `FileNotFoundError` tail (sem_unlink cleanup) from counting as a failure.
+  // A genuinely new traceback always starts after a record line, so the flag can
+  // only swallow continuation lines.
+  let ignoredExceptionBlock = false;
   const releaseHead = (isCurrent) => {
     if (!headPending.length) return;
     for (const match of headPending) {
@@ -616,9 +654,20 @@ export async function scanFile(file, sinceMs, limits, onMatch) {
       }
       const declared = declaredLevel(line);
       let level;
+      if (/^Exception ignored in:/.test(line.trim())) {
+        // Head of a destructor guard: noise itself, and it owns the frames below.
+        ignoredExceptionBlock = true;
+      }
       if (declared) {
         activeRecordLevel = declared;
+        ignoredExceptionBlock = false;
         level = classifyLine(line);
+      } else if (ignoredExceptionBlock && isContinuationLine(line)) {
+        // Frames inside a Python `Exception ignored in:` guard are cleanup
+        // chatter, whatever their keyword. The block ends at the first line that
+        // is not a continuation (a new record), so a later real traceback is not
+        // swallowed.
+        level = null;
       } else if (activeRecordLevel && isContinuationLine(line)) {
         // A traceback belongs to the record above it. Inheriting its severity
         // keeps warnings warning-level and INFO replays informational; an
@@ -635,6 +684,9 @@ export async function scanFile(file, sinceMs, limits, onMatch) {
           level = null;
         }
       } else {
+        // A non-continuation line ends any guard block, except the guard's own
+        // head (which has just set the flag).
+        if (!/^Exception ignored in:/.test(line.trim())) ignoredExceptionBlock = false;
         if (!isContinuationLine(line)) activeRecordLevel = null;
         level = classifyLine(line);
       }
