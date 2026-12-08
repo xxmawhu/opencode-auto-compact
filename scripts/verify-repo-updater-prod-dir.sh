@@ -18,28 +18,32 @@ FIX_COMMIT=9e1b44e
 LOG_DIR="$PROJECT_ROOT/log"
 
 main() {
-	if [[ ! -d "$TARGET" ]]; then
-		echo "[ERROR] target project missing: $TARGET" >&2
-		exit 2
-	fi
+  if [[ ! -d "$TARGET" ]]; then
+    echo "[ERROR] target project missing: $TARGET" >&2
+    exit 2
+  fi
 
-	local day stamp log_file fix_iso stats
-	day="$(date -u +%Y-%m-%d)"
-	stamp="$(date -u +%Y%m%dT%H%M%S)"
-	log_file="$LOG_DIR/verify-repo-updater-prod-dir.$stamp.log"
+  local day stamp log_file fix_iso stats
+  day="$(date -u +%Y-%m-%d)"
+  stamp="$(date -u +%Y%m%dT%H%M%S)"
+  log_file="$LOG_DIR/verify-repo-updater-prod-dir.$stamp.log"
 
-	mkdir -p "$LOG_DIR"
+  mkdir -p "$LOG_DIR"
 
-	fix_iso="$(git -C "$TARGET" log -1 --format=%cI "$FIX_COMMIT" 2>/dev/null || true)"
-	if [[ -z "$fix_iso" ]]; then
-		echo "[ERROR] fix commit $FIX_COMMIT not found in $TARGET" >&2
-		exit 2
-	fi
+  # `safe.directory` per invocation: the target repo is owned by another user
+  # since the 2026-12-07 ownership transfer, and git 2.35+ refuses to read a
+  # repo with a different owner ("dubious ownership"). Passing the exception
+  # here keeps the read scoped to $TARGET instead of mutating global config.
+  fix_iso="$(git -c safe.directory="$TARGET" -C "$TARGET" log -1 --format=%cI "$FIX_COMMIT" 2>/dev/null || true)"
+  if [[ -z "$fix_iso" ]]; then
+    echo "[ERROR] fix commit $FIX_COMMIT not found in $TARGET" >&2
+    exit 2
+  fi
 
-	# SC2016: the single-quoted JavaScript deliberately keeps `${...}` for node
-	# to expand, not the shell.
-	# shellcheck disable=SC2016
-	stats="$(node --input-type=module -e '
+  # SC2016: the single-quoted JavaScript deliberately keeps `${...}` for node
+  # to expand, not the shell.
+  # shellcheck disable=SC2016
+  stats="$(node --input-type=module -e '
 		import fs from "node:fs";
 		const [dir, fixIso, day] = process.argv.slice(1);
 		const fixMs = Date.parse(fixIso);
@@ -70,41 +74,41 @@ main() {
 		console.log(pre, after, cycles, manual);
 	' "$TARGET" "$fix_iso" "$day")"
 
-	local pre after cycles manual verdict reason
-	read -r pre after cycles manual <<<"$stats"
-	if [[ ! "$pre" =~ ^[0-9]+$ || ! "$after" =~ ^[0-9]+$ || ! "$cycles" =~ ^[0-9]+$ ]]; then
-		echo "[ERROR] cannot parse scan output: ${stats:-<empty>}" >&2
-		exit 2
-	fi
+  local pre after cycles manual verdict reason
+  read -r pre after cycles manual <<<"$stats"
+  if [[ ! "$pre" =~ ^[0-9]+$ || ! "$after" =~ ^[0-9]+$ || ! "$cycles" =~ ^[0-9]+$ ]]; then
+    echo "[ERROR] cannot parse scan output: ${stats:-<empty>}" >&2
+    exit 2
+  fi
 
-	if [[ "$after" -gt 0 ]]; then
-		verdict="FAIL"
-		reason="修复后仍有 $after 条 ERROR"
-	elif [[ "$manual" -gt 0 ]]; then
-		verdict="FAIL"
-		reason="修复后仍有 $manual 行人工步骤/提权字样"
-	elif [[ "$cycles" -lt 3 ]]; then
-		verdict="INCONCLUSIVE"
-		reason="修复后完成周期数 $cycles < 3，样本不足"
-	else
-		verdict="PASS"
-		reason="修复后 $cycles 个周期无新增 ERROR 且无人工步骤"
-	fi
+  if [[ "$after" -gt 0 ]]; then
+    verdict="FAIL"
+    reason="修复后仍有 $after 条 ERROR"
+  elif [[ "$manual" -gt 0 ]]; then
+    verdict="FAIL"
+    reason="修复后仍有 $manual 行人工步骤/提权字样"
+  elif [[ "$cycles" -lt 3 ]]; then
+    verdict="INCONCLUSIVE"
+    reason="修复后完成周期数 $cycles < 3，样本不足"
+  else
+    verdict="PASS"
+    reason="修复后 $cycles 个周期无新增 ERROR 且无人工步骤"
+  fi
 
-	{
-		echo "[$(date -u +%FT%TZ)] verify repo-updater production-dir watchdog"
-		echo "target_head: $(git -C "$TARGET" log --oneline -1 2>/dev/null || echo unknown)"
-		echo "fix_commit: $FIX_COMMIT @ $fix_iso"
-		echo "day: $day"
-		echo "pre_ERROR_lines: $pre"
-		echo "after_ERROR_lines: $after"
-		echo "cycles_after_fix: $cycles"
-		echo "manual_step_lines_after_fix: $manual"
-		echo "verdict: $verdict"
-		echo "reason: $reason"
-	} | tee -a "$log_file"
+  {
+    echo "[$(date -u +%FT%TZ)] verify repo-updater production-dir watchdog"
+    echo "target_head: $(git -c safe.directory="$TARGET" -C "$TARGET" log --oneline -1 2>/dev/null || echo unknown)"
+    echo "fix_commit: $FIX_COMMIT @ $fix_iso"
+    echo "day: $day"
+    echo "pre_ERROR_lines: $pre"
+    echo "after_ERROR_lines: $after"
+    echo "cycles_after_fix: $cycles"
+    echo "manual_step_lines_after_fix: $manual"
+    echo "verdict: $verdict"
+    echo "reason: $reason"
+  } | tee -a "$log_file"
 
-	[[ "$verdict" == "PASS" ]]
+  [[ "$verdict" == "PASS" ]]
 }
 
 main

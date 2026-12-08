@@ -39,7 +39,11 @@ main() {
 
   mkdir -p "$LOG_DIR"
 
-  fix_iso="$(git -C "$TARGET" log -1 --format=%cI "$FIX_COMMIT" 2>/dev/null || true)"
+  # `safe.directory` per invocation: the target repo is owned by another user
+  # since the 2026-12-07 ownership transfer, and git 2.35+ refuses to read a
+  # repo with a different owner ("dubious ownership"). Passing the exception
+  # here keeps the read scoped to $TARGET instead of mutating global config.
+  fix_iso="$(git -c safe.directory="$TARGET" -C "$TARGET" log -1 --format=%cI "$FIX_COMMIT" 2>/dev/null || true)"
   if [[ -z "$fix_iso" ]]; then
     echo "[ERROR] cannot read fix commit $FIX_COMMIT in $TARGET" >&2
     exit 2
@@ -150,7 +154,7 @@ PY
 
   {
     echo "[$(date -u +%FT%TZ)] verify get-task-from-notion 502 log level"
-    echo "target_head: $(git -C "$TARGET" log --oneline -1 2>/dev/null || echo unknown)"
+    echo "target_head: $(git -c safe.directory="$TARGET" -C "$TARGET" log --oneline -1 2>/dev/null || echo unknown)"
     echo "fix_commit: $FIX_COMMIT"
     echo "fix_time: $fix_iso"
     echo "day: $day"
