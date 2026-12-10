@@ -873,6 +873,82 @@ test("scanFile reads hourly and extensionless log names", async () => {
   }
 });
 
+test("scanFile skips documentation that quotes a defect class", async () => {
+  const tmp = makeFixtureDir("audit-log-doc");
+  try {
+    const dir = path.join(tmp, "log");
+    await fs.promises.mkdir(dir, { recursive: true });
+    const now = new Date(Date.now() - 60_000);
+    const when =
+      `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")} ` +
+      `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}`;
+    const limits = { maxFileBytes: 10 * 1024 * 1024, maxMatchesPerFile: 5 };
+    // A review note keeps the wording it reviewed. Real sample
+    // (qa/public-data/check-exists-kline/log/code_review_20261210.md): a table
+    // row naming `ValueError` is a rule description, not a runtime record.
+    const doc = path.join(dir, "code_review.md");
+    await fs.promises.writeFile(
+      doc,
+      `${when} | 禁 try/except 吞异常 | 强制 | 入参校验走 require() fail-fast（抛 ValueError） |\n`,
+    );
+    const skippedSeen = [];
+    const docResult = await scanFile(doc, Date.now() - 24 * 3600 * 1000, limits, (m) =>
+      skippedSeen.push(m.level),
+    );
+    assert.deepEqual(skippedSeen, []);
+    assert.equal(docResult.skipped, "doc");
+
+    // Control: the same text in a real log still counts.
+    const log = path.join(dir, "run.log");
+    await fs.promises.writeFile(
+      log,
+      `${when} | ERROR | 入参校验走 require() fail-fast（抛 ValueError） |\n`,
+    );
+    const logSeen = [];
+    const logResult = await scanFile(log, Date.now() - 24 * 3600 * 1000, limits, (m) =>
+      logSeen.push(m.level),
+    );
+    assert.deepEqual(logSeen, ["error"]);
+    assert.equal(logResult.skipped, undefined);
+  } finally {
+    await fs.promises.rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test("scanFile tail-samples an oversized log instead of skipping it", async () => {
+  const tmp = makeFixtureDir("audit-large-tail");
+  try {
+    const dir = path.join(tmp, "log");
+    await fs.promises.mkdir(dir, { recursive: true });
+    const pad = "x".repeat(200);
+    const head = `2020-01-01 00:00:00 ERROR head-only stale record\n${Array.from(
+      { length: 200 },
+      (_, i) => `2020-01-01 00:00:0${i % 10} INFO filler ${pad}\n`,
+    ).join("")}`;
+    const now = new Date(Date.now() - 60_000);
+    const when =
+      `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")} ` +
+      `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}`;
+    const file = path.join(dir, "replay.big");
+    await fs.promises.writeFile(file, `${head}${when} ERROR tail-only current record\n`);
+    // Real sample (trader/hf-mk/log/hf-mk.2026121001, 675MB): above the size cap,
+    // so skipping it hid hundreds of live runtime errors while the report showed
+    // only the small build logs.
+    const limits = { maxFileBytes: 4096, maxTailBytes: 4096, maxMatchesPerFile: 10 };
+    const seen = [];
+    const result = await scanFile(file, Date.now() - 3600 * 1000, limits, (m) => seen.push(m));
+    assert.deepEqual(
+      seen.map((m) => m.text.trim()),
+      [`${when} ERROR tail-only current record`],
+    );
+    assert.equal(seen[0].truncated, true);
+    assert.ok(result.truncated > 0);
+    assert.equal(result.skipped, undefined);
+  } finally {
+    await fs.promises.rm(tmp, { recursive: true, force: true });
+  }
+});
+
 test("isArchiveFileName only matches standalone archive tokens", () => {
   const archived = [
     "cron.log.20261119_history_modules",

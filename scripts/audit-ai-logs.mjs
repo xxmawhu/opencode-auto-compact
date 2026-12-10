@@ -50,6 +50,15 @@ export const DEFAULTS = {
   maxDepth: 6,
   windowHours: 24,
   maxFileBytes: 200 * 1024 * 1024,
+  // Files above `maxFileBytes` used to be skipped outright, which turned a live
+  // replay log into a silent blind spot: trader/hf-mk wrote 858MB and 675MB of
+  // `hf-mk.2026121000/01` inside one window (hundreds of `撤单确认丢失` and
+  // `fix position changed` records) while the report showed 7 error lines from
+  // the small build-script logs only. Scan the tail instead: it holds the newest
+  // records, which is what "is it still failing" needs. Samples from a truncated
+  // file carry a `~` line marker so the reader knows the offset is not file-line
+  // 1, and the report counts them separately instead of claiming full coverage.
+  maxTailBytes: 200 * 1024 * 1024,
   maxMatchesPerFile: 500,
   maxSampleLines: 3,
   skipDirs: new Set([
@@ -468,6 +477,14 @@ export async function collectLogFiles(logDir, depth = 0, skipSubdirs = new Set()
   return { files, unreadableDirs, vanishedDirs };
 }
 
+// Documentation parked under `log/` is not runtime output. A code-review note
+// keeps the defect wording it reviewed, so keyword and exception-class patterns
+// read the note as a live failure. Real sample
+// (qa/public-data/check-exists-kline/log/code_review_20261210.md, 1 line):
+//   | 禁 try/except 吞异常 | 强制 | 新增代码无 try/except；入参校验走 `require()` fail-fast（抛 `ValueError`） |
+// The row counted as a `ValueError` record for a project whose check passed.
+const DOC_EXT = new Set([".md", ".markdown", ".rst"]);
+
 const BINARY_EXT = new Set([
   ".gz",
   ".tgz",
@@ -582,7 +599,9 @@ export function isArchiveFileName(file) {
 }
 
 export async function scanFile(file, sinceMs, limits, onMatch) {
-  if (BINARY_EXT.has(path.extname(file).toLowerCase())) return { skipped: "archive" };
+  const ext = path.extname(file).toLowerCase();
+  if (DOC_EXT.has(ext)) return { skipped: "doc" };
+  if (BINARY_EXT.has(ext)) return { skipped: "archive" };
   let stat;
   try {
     stat = await fs.promises.stat(file);
@@ -590,13 +609,24 @@ export async function scanFile(file, sinceMs, limits, onMatch) {
     return { skipped: "stat" };
   }
   if (stat.mtimeMs < sinceMs) return { skipped: "old" };
-  if (stat.size > limits.maxFileBytes) return { skipped: "large" };
+  const tailBytes = limits.maxTailBytes ?? limits.maxFileBytes;
+  const truncatedFrom = stat.size > limits.maxFileBytes ? Math.max(0, stat.size - tailBytes) : 0;
+  // Oversized logs are sampled from the tail rather than skipped (see
+  // `maxTailBytes`). `dropFirst` discards the partial record the byte offset
+  // lands in; an offset that sits exactly on a newline keeps its first line.
+  let dropFirst = false;
+  const start = truncatedFrom;
 
   let handle;
   try {
     handle = await fs.promises.open(file, "r");
+    if (start > 0) {
+      const probe = Buffer.alloc(1);
+      await handle.read(probe, 0, 1, start - 1);
+      dropFirst = probe[0] !== 0x0a;
+    }
     const head = Buffer.alloc(8192);
-    const { bytesRead } = await handle.read(head, 0, head.length, 0);
+    const { bytesRead } = await handle.read(head, 0, head.length, start);
     if (head.subarray(0, bytesRead).includes(0)) return { skipped: "binary" };
   } catch {
     return { skipped: "read" };
@@ -604,7 +634,7 @@ export async function scanFile(file, sinceMs, limits, onMatch) {
     await handle?.close();
   }
 
-  const stream = fs.createReadStream(file, { encoding: "utf8" });
+  const stream = fs.createReadStream(file, { encoding: "utf8", start });
   const rl = readline.createInterface({ input: stream, crlfDelay: Infinity });
   let lineNo = 0;
   let stale = 0;
@@ -645,6 +675,12 @@ export async function scanFile(file, sinceMs, limits, onMatch) {
   };
   try {
     for await (const line of rl) {
+      if (dropFirst) {
+        // The byte offset landed mid-record; that fragment has no reliable
+        // leading timestamp and would otherwise be counted as one undated line.
+        dropFirst = false;
+        continue;
+      }
       lineNo += 1;
       const ts = parseLeadingTimestamp(line) ?? parseJsonTimestamp(line);
       if (ts != null) {
@@ -695,7 +731,7 @@ export async function scanFile(file, sinceMs, limits, onMatch) {
         stale += 1;
         continue;
       }
-      const match = { lineNo, level, text: line };
+      const match = { lineNo, level, text: line, truncated: truncatedFrom > 0 };
       if (lastTs == null) {
         // Cap the buffer but keep reading: whether this undated head is stale
         // history or live output is decided by the first timestamp that follows.
@@ -733,7 +769,12 @@ export async function scanFile(file, sinceMs, limits, onMatch) {
   if (!sawTimestamp) releaseHead(true);
 
   for (const match of pending) onMatch(match);
-  return { matches: pending.length, stale, capped: pending.length >= limits.maxMatchesPerFile };
+  return {
+    matches: pending.length,
+    stale,
+    capped: pending.length >= limits.maxMatchesPerFile,
+    truncated: truncatedFrom,
+  };
 }
 
 function loadState(file) {
@@ -975,6 +1016,12 @@ function renderReport({
     `- log dirs: ${scan.logDirs}, files read: ${scan.filesRead}, files skipped: ${scan.filesSkipped}, stale lines ignored: ${scan.staleMatches}`,
   );
   lines.push(
+    `- tail-sampled oversized logs: ${scan.tailSampledFiles ?? 0} file(s), ${(
+      (scan.tailSampledBytes ?? 0) /
+      (1024 * 1024)
+    ).toFixed(0)}MB before the scanned tail not read (samples marked "~")`,
+  );
+  lines.push(
     `- unreadable log dirs: ${scan.unreadableDirs.length}, vanished mid-scan: ${(scan.vanishedDirs ?? []).length}`,
   );
   lines.push(
@@ -1082,6 +1129,8 @@ export async function run(options = {}) {
     logDirs: 0,
     filesRead: 0,
     filesSkipped: 0,
+    tailSampledFiles: 0,
+    tailSampledBytes: 0,
     staleMatches: 0,
     duplicateMatches: 0,
     skipped: {},
@@ -1114,7 +1163,7 @@ export async function run(options = {}) {
     scan.unreadableDirs.push(...collected.unreadableDirs);
     scan.vanishedDirs.push(...collected.vanishedDirs);
     for (const file of collected.files) {
-      const result = await scanFile(file, sinceMs, cfg, ({ lineNo, level, text }) => {
+      const result = await scanFile(file, sinceMs, cfg, ({ lineNo, level, text, truncated }) => {
         const group = groups.get(project) ?? {
           project,
           errors: 0,
@@ -1144,7 +1193,7 @@ export async function run(options = {}) {
           group.signatures.set(sig, (group.signatures.get(sig) ?? 0) + 1);
           if (group.samples.length < cfg.maxSampleLines * 3) {
             group.samples.push(
-              `${path.relative(PROJECT_ROOT, file)}:${lineNo}: ${text.trim().slice(0, 240)}`,
+              `${path.relative(PROJECT_ROOT, file)}:${truncated ? "~" : ""}${lineNo}: ${text.trim().slice(0, 240)}`,
             );
           }
           const stats = signatureStats.get(sig) ?? {
@@ -1166,6 +1215,10 @@ export async function run(options = {}) {
       } else {
         scan.filesRead += 1;
         scan.staleMatches += result.stale ?? 0;
+        if (result.truncated) {
+          scan.tailSampledFiles += 1;
+          scan.tailSampledBytes += result.truncated;
+        }
       }
     }
   }
