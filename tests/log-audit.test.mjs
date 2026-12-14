@@ -1312,3 +1312,33 @@ test("isDigestArchived only reports a digest once it sits in an archive folder",
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("isDigestArchived checks every same-day archive, not just the first one", () => {
+  const root = fs.mkdtempSync(path.join("tests", ".tmp-digest-multi-"));
+  try {
+    // A morning digest archived before a project started failing at noon.
+    fs.mkdirSync(path.join(root, "20260103-log-audit-triage"));
+    fs.writeFileSync(
+      path.join(root, "20260103-log-audit-triage", "log-audit-20260103.md"),
+      "| proj/alpha | 3 |\n",
+    );
+    // The 13:00 recheck archive covers the newly failing project as well.
+    fs.mkdirSync(path.join(root, "20260103-log-audit-recheck"));
+    fs.writeFileSync(
+      path.join(root, "20260103-log-audit-recheck", "log-audit-20260103.md"),
+      "| proj/alpha | 3 |\n| proj/late-starter | 7 |\n",
+    );
+    assert.equal(
+      isDigestArchived(root, "20260103", ["proj/alpha", "proj/late-starter"]),
+      true,
+      "a recheck archive covering every project closes the to-do even when the morning folder is listed first",
+    );
+    assert.equal(
+      isDigestArchived(root, "20260103", ["proj/alpha", "proj/never-seen"]),
+      false,
+      "a project absent from every archive still re-opens the digest",
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

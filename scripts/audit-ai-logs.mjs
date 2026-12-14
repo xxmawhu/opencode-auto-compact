@@ -1385,21 +1385,28 @@ export function isDigestArchived(endTaskDir, day, projects = [], exists = (p) =>
   const archived = entries
     .filter((entry) => entry.isDirectory())
     .map((entry) => path.join(endTaskDir, entry.name, name))
-    .find((candidate) => exists(candidate));
-  if (archived === undefined) return false;
+    .filter((candidate) => exists(candidate));
+  if (archived.length === 0) return false;
   if (projects.length === 0) return true;
-  let text;
-  try {
-    text = fs.readFileSync(archived, "utf8");
-  } catch {
-    return false;
-  }
+  // One day can hold several archives: the morning digest plus a 13:00 recheck
+  // that picked up projects which only started failing at noon. Taking the
+  // first archived copy made the answer depend on `readdir` order, so a recheck
+  // archive that covers every project was ignored whenever the morning folder
+  // was listed first and the digest was re-filed on every later run.
   // Match on the directory basename with the ` (home)` display label removed:
   // the label was added after some digests were written, and a path can move
   // one level up or down without becoming a different project. Comparing full
   // paths would re-file the whole digest for a pure label change.
   const baseOf = (name) => path.basename(String(name).replace(/\s+\(home\)$/, ""));
-  return projects.every((project) => text.includes(baseOf(project)));
+  return archived.some((file) => {
+    let text;
+    try {
+      text = fs.readFileSync(file, "utf8");
+    } catch {
+      return false;
+    }
+    return projects.every((project) => text.includes(baseOf(project)));
+  });
 }
 
 // A project that reports errors but has no row in `audit/triage.md` is a gap:
