@@ -45,7 +45,7 @@ OPENCODE_CONFIG_DIR=/path/to/opencode bash install.sh
 
 安装后重启 OpenCode，插件在启动时加载。
 
-安装布局固定：唯一入口 `plugin/opencode-auto-compact.ts`，共享实现位于 OpenCode 扫描目录之外的 `opencode-auto-compact-lib/`。启动日志不会出现 `failed to load plugin` 告警；插件在同一进程只生效一次，不会重复触发压缩。安装脚本会清理旧版本遗留的 `plugins/opencode-auto-compact.ts`，避免宿主重复加载。
+安装布局固定：唯一入口 `plugin/opencode-auto-compact.ts`，共享实现位于 OpenCode 扫描目录之外的 `opencode-auto-compact-lib/`。每次安装把实现写入 `opencode-auto-compact-lib/lib-<build-id>/` 并在 `opencode-auto-compact-lib/build-id` 记录当前版本，旧版本目录随之删除；入口按该记录加载，因此宿主重载入口时即使用新副本，生效阈值见启动日志 `thresholdTokens`。启动日志不会出现 `failed to load plugin` 告警；插件在同一进程只生效一次，不会重复触发压缩。安装脚本会清理旧版本遗留的 `plugins/opencode-auto-compact.ts`，避免宿主重复加载。
 
 ## 更新与卸载
 
@@ -80,6 +80,7 @@ bash install.sh --uninstall
    ```
 
    重启前后计数相差 1 表示入口只加载一次；同一次启动出现两行表示入口被重复加载。
+   同一行 `thresholdTokens` 为本次生效阈值，安装新副本后该值应随之变化。
    v1 启动日志中的 `failed to load plugin` 应为 0。
 
 4. 让任一长会话的上下文超过 150000 token，结束当前回合。多轮读不同内容才能累积上下文；

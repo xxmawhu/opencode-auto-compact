@@ -30,6 +30,13 @@ export default tseslint.config(
       parser: tseslint.parser,
       parserOptions: { project: false },
     },
+    plugins: { "@typescript-eslint": tseslint.plugin },
+    rules: {
+      // The base rule cannot tell a TypeScript interface parameter from an
+      // unused value, so the TS-aware replacement owns this file.
+      "no-unused-vars": "off",
+      "@typescript-eslint/no-unused-vars": "error",
+    },
   },
   {
     files: ["tests/**/*.mjs", "scripts/**/*.mjs", "*.js"],

@@ -12,7 +12,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { execFileSync, spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { join, resolve } from "node:path";
 import test from "node:test";
 
@@ -42,6 +43,18 @@ function run(args, repo, configDir) {
   });
 }
 
+function libRoot(configDir) {
+  return join(configDir, "opencode-auto-compact-lib");
+}
+
+function installedBuildId(configDir) {
+  return readFileSync(join(libRoot(configDir), "build-id"), "utf8").trim();
+}
+
+function installedLibDir(configDir) {
+  return join(libRoot(configDir), `lib-${installedBuildId(configDir)}`);
+}
+
 test("the single entry template default-exports the shared definition object", () => {
   const source = readFileSync(join(ROOT, "install", "opencode-auto-compact.ts"), "utf8");
   // opencode2 rejects a function default export with
@@ -59,23 +72,34 @@ test("install.sh copies one entry and the shared library", () => {
     const entry = join(configDir, "plugin", "opencode-auto-compact.ts");
     // The shared library must stay outside `plugin/` and `plugins/`: opencode2
     // loads every first-level directory under those paths as a plugin entry.
-    const libDir = join(configDir, "opencode-auto-compact-lib");
-    const lib = join(libDir, "index.js");
-    const libEntry = join(libDir, "index.mjs");
-    const pkg = join(libDir, "package.json");
+    const root = libRoot(configDir);
+    const lib = join(installedLibDir(configDir), "index.js");
+    const libEntry = join(installedLibDir(configDir), "index.mjs");
+    const pkg = join(installedLibDir(configDir), "package.json");
+    const marker = join(root, "build-id");
 
-    for (const file of [entry, lib, libEntry, pkg]) {
+    for (const file of [entry, lib, libEntry, pkg, marker]) {
       assert.ok(existsSync(file), `missing ${file}`);
       assert.equal(statSync(file).mode & 0o777, 0o644, `unexpected mode for ${file}`);
     }
-    // The host may run as another account, so the library dir must stay
-    // world-traversable (mktemp -d + mv used to leave it at 0700).
-    assert.equal(statSync(libDir).mode & 0o777, 0o755, "library dir must be world-traversable");
+    // The host may run as another account, so the library dirs must stay
+    // world-traversable (mktemp -d + mv used to leave them at 0700).
+    for (const dir of [root, installedLibDir(configDir)]) {
+      assert.equal(statSync(dir).mode & 0o777, 0o755, `dir must be world-traversable: ${dir}`);
+    }
     assert.equal(existsSync(join(configDir, "plugin", "opencode-auto-compact")), false);
     // Both host generations already load the `plugin/` entry, so the second
     // entry under `plugins/` must not be installed.
     assert.equal(existsSync(join(configDir, "plugins", "opencode-auto-compact.ts")), false);
-    assert.match(readFileSync(entry, "utf8"), /\.\.\/opencode-auto-compact-lib\/index\.mjs/);
+    // The entry must resolve the content-addressed build directory at load time
+    // instead of importing a fixed URL, otherwise the host module cache keeps
+    // the previous constants.js after an install (issue 62deadaa).
+    const entrySource = readFileSync(entry, "utf8");
+    assert.match(entrySource, /opencode-auto-compact-lib/);
+    assert.match(entrySource, /build-id/);
+    assert.match(entrySource, /`lib-\$\{buildId\}`/);
+    assert.match(entrySource, /\?v=\$\{buildId\}/);
+    assert.match(readFileSync(marker, "utf8").trim(), /^[0-9a-f]{32}$/);
     // Contract R2 names index.mjs as the import target; it must re-export the
     // built ES module rather than duplicate the library.
     assert.match(readFileSync(libEntry, "utf8"), /export \{ default \} from "\.\/index\.js"/);
@@ -128,11 +152,13 @@ test("install.sh is idempotent and keeps timestamps when content is unchanged", 
   const { root, repo, configDir } = sandbox();
   try {
     run([], repo, configDir);
+    const libDir = installedLibDir(configDir);
     const files = [
       join(configDir, "plugin", "opencode-auto-compact.ts"),
-      join(configDir, "opencode-auto-compact-lib", "index.js"),
-      join(configDir, "opencode-auto-compact-lib", "index.mjs"),
-      join(configDir, "opencode-auto-compact-lib", "package.json"),
+      join(libDir, "index.js"),
+      join(libDir, "index.mjs"),
+      join(libDir, "package.json"),
+      join(libRoot(configDir), "build-id"),
     ];
     const before = files.map((file) => statSync(file).mtimeMs);
     // Contract R6: unchanged content must not look like a new deployment.
@@ -155,8 +181,9 @@ test("install.sh treats a read-only config dir with current content as a no-op",
     run([], repo, configDir);
     const files = [
       join(configDir, "plugin", "opencode-auto-compact.ts"),
-      join(configDir, "opencode-auto-compact-lib", "index.js"),
-      join(configDir, "opencode-auto-compact-lib", "package.json"),
+      join(installedLibDir(configDir), "index.js"),
+      join(installedLibDir(configDir), "package.json"),
+      join(libRoot(configDir), "build-id"),
     ];
     const before = files.map((file) => statSync(file).mtimeMs);
     chmodSync(configDir, 0o555);
@@ -187,7 +214,7 @@ test("install.sh fails closed when the config dir is read-only and content is st
   const { root, repo, configDir } = sandbox();
   try {
     run([], repo, configDir);
-    const libIndex = join(configDir, "opencode-auto-compact-lib", "index.js");
+    const libIndex = join(installedLibDir(configDir), "index.js");
     writeFileSync(libIndex, "// stale build\nexport default {};\n");
     chmodSync(configDir, 0o555);
 
@@ -285,6 +312,94 @@ test("install.sh --uninstall removes every installed file", () => {
     assert.equal(existsSync(duplicate), false);
     assert.equal(existsSync(join(configDir, "opencode-auto-compact-lib")), false);
     assert.equal(existsSync(join(configDir, "plugin", "opencode-auto-compact")), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// Issue 62deadaa: the host keeps every ES module cached by resolved URL for the
+// whole process, so a reload after an install re-ran the entry while still
+// binding the first `constants.js` instance. install.sh now deploys each build
+// into `lib-<build id>/` and the entry resolves that id at load time, so the
+// same process sees the new threshold in a new URL graph.
+test("a new install is visible to a host process that already cached the old build", async () => {
+  const { root, repo, configDir } = sandbox();
+  try {
+    run([], repo, configDir);
+    const firstId = installedBuildId(configDir);
+    const firstLib = installedLibDir(configDir);
+    const firstEntry = pathToFileURL(join(firstLib, "index.mjs")).href;
+
+    // Three activations of the live build must report one stable value.
+    for (let round = 0; round < 3; round += 1) {
+      const mod = await import(firstEntry);
+      assert.equal(mod.COMPACT_THRESHOLD_TOKENS, 150_000, `round ${round}`);
+    }
+
+    // Deploy a build whose fixed threshold differs, as a real install would.
+    const distConstants = join(repo, "dist", "constants.js");
+    const rebuilt = readFileSync(distConstants, "utf8").replace("150_000", "200_000");
+    assert.match(rebuilt, /200_000/, "test build must carry a different threshold");
+    writeFileSync(distConstants, rebuilt);
+    run([], repo, configDir);
+
+    const secondId = installedBuildId(configDir);
+    assert.notEqual(secondId, firstId, "a changed library must get a new build id");
+    // Only the live build stays on disk, so the address space cannot grow.
+    const builds = readdirSync(libRoot(configDir)).filter((name) => name.startsWith("lib-"));
+    assert.deepEqual(builds, [`lib-${secondId}`], "exactly one build dir may remain");
+
+    const secondMod = await import(
+      pathToFileURL(join(installedLibDir(configDir), "index.mjs")).href
+    );
+    assert.equal(secondMod.COMPACT_THRESHOLD_TOKENS, 200_000);
+    // The cached first module still answers with its own value: that is exactly
+    // the stale state the entry now escapes by resolving a different URL.
+    assert.equal((await import(firstEntry)).COMPACT_THRESHOLD_TOKENS, 150_000);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// Loading the entry must never throw into the host. The entry is TypeScript
+// because both host generations read it from `plugin/`, so the probe transpiles
+// it the way the host loader does and imports the result from the installed
+// location, which keeps `../opencode-auto-compact-lib` resolvable.
+test("the installed entry loads the live build and degrades to an inert plugin", async () => {
+  const { root, repo, configDir } = sandbox();
+  const require = createRequire(import.meta.url);
+  const ts = require("typescript");
+  try {
+    run([], repo, configDir);
+    const probe = join(configDir, "plugin", "__entry_probe.mjs");
+    const transpiled = ts.transpileModule(
+      readFileSync(join(repo, "install", "opencode-auto-compact.ts"), "utf8"),
+      {
+        compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+        fileName: "opencode-auto-compact.ts",
+      },
+    ).outputText;
+    writeFileSync(probe, transpiled);
+
+    const live = await import(`${pathToFileURL(probe).href}?live`);
+    const libDefault = (
+      await import(pathToFileURL(join(installedLibDir(configDir), "index.mjs")).href)
+    ).default;
+    // Identity, not shape: an inert fallback is a distinct object with the same
+    // members, so only identity proves the real library was imported.
+    assert.equal(live.default, libDefault, "the entry must re-export the built hybrid object");
+    for (const member of ["id", "setup", "server"]) {
+      assert.equal(typeof live.default[member], member === "id" ? "string" : "function");
+    }
+
+    // Without a marker and without the pre-migration flat layout there is
+    // nothing to import: the entry must still evaluate and keep the contract.
+    rmSync(join(libRoot(configDir), "build-id"));
+    const inert = await import(`${pathToFileURL(probe).href}?inert`);
+    assert.notEqual(inert.default, libDefault);
+    for (const member of ["id", "setup", "server"]) {
+      assert.equal(typeof inert.default[member], member === "id" ? "string" : "function");
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

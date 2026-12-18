@@ -1,4 +1,5 @@
-import { PLUGIN_ID } from "./constants.js";
+import { COMPACT_THRESHOLD_TOKENS, PLUGIN_ID } from "./constants.js";
+import { installedThresholdTokens } from "./installed.js";
 import { createFileLogger } from "./log.js";
 import { claimActivation } from "./registry.js";
 import { createRuntime, type CompactOps, type LogLevel, type RuntimeLogger } from "./runtime.js";
@@ -172,7 +173,27 @@ export function setupV2(ctx: V2Context | undefined): Promise<() => void> {
   const activation = claimActivation();
   if (!activation) return Promise.resolve(() => {});
 
-  logger.log("info", "auto-compact runtime activated", { entry: "v2", pid: process.pid });
+  logger.log("info", "auto-compact runtime activated", {
+    entry: "v2",
+    pid: process.pid,
+    thresholdTokens: COMPACT_THRESHOLD_TOKENS,
+  });
+  const installedThreshold = installedThresholdTokens();
+  if (installedThreshold !== null && installedThreshold !== COMPACT_THRESHOLD_TOKENS) {
+    // [log-review] warn, not error: the running process still works with the
+    // previous build, so this is a degraded-but-safe state, not a fault; it
+    // triggers only when the host reused an older module instance, and the
+    // impact is one install that stays pending until the host restarts.
+    logger.log(
+      "warn",
+      "installed threshold differs from the loaded runtime; host restart required",
+      {
+        loadedThresholdTokens: COMPACT_THRESHOLD_TOKENS,
+        installedThresholdTokens: installedThreshold,
+        hostRestartRequired: true,
+      },
+    );
+  }
   const runtime = createRuntime({ ops: buildOps(session), logger });
   const controller = new AbortController();
 

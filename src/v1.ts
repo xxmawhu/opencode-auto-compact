@@ -1,4 +1,5 @@
-import { PLUGIN_ID } from "./constants.js";
+import { COMPACT_THRESHOLD_TOKENS, PLUGIN_ID } from "./constants.js";
+import { installedThresholdTokens } from "./installed.js";
 import { claimActivation } from "./registry.js";
 import { createRuntime, type CompactOps, type LogLevel, type RuntimeLogger } from "./runtime.js";
 import { selectLatestSnapshot, unwrap, type TokenSnapshot } from "./usage.js";
@@ -121,7 +122,26 @@ export function createV1Hooks(input: V1PluginInput | undefined): PluginHooks {
     ops: buildOps(client, directory),
     logger,
   });
-  logger.log("info", "auto-compact runtime activated", { entry: "v1" });
+  logger.log("info", "auto-compact runtime activated", {
+    entry: "v1",
+    thresholdTokens: COMPACT_THRESHOLD_TOKENS,
+  });
+  const installedThreshold = installedThresholdTokens();
+  if (installedThreshold !== null && installedThreshold !== COMPACT_THRESHOLD_TOKENS) {
+    // [log-review] warn, not error: the running process still works with the
+    // previous build, so this is a degraded-but-safe state, not a fault; it
+    // triggers only when the host reused an older module instance, and the
+    // impact is one install that stays pending until the host restarts.
+    logger.log(
+      "warn",
+      "installed threshold differs from the loaded runtime; host restart required",
+      {
+        loadedThresholdTokens: COMPACT_THRESHOLD_TOKENS,
+        installedThresholdTokens: installedThreshold,
+        hostRestartRequired: true,
+      },
+    );
+  }
   runtime.start();
 
   return {
