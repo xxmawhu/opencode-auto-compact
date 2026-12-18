@@ -1,549 +1,549 @@
 {
   "costs_usd": {
     "compactions_for_20k_at_150k": 7,
-    "long_1m_compact_20k_at_100k": 0.7217,
+    "long_1m_compact_20k_at_100k": 0.7246,
     "long_1m_compact_20k_at_100k_compactions": 12,
-    "long_1m_compact_20k_at_150k": 1.0114,
-    "long_1m_compact_20k_at_150k_offpeak": 0.7302,
-    "long_1m_compact_20k_at_150k_peak": 1.4603,
-    "long_1m_compact_20k_at_200k": 1.2915,
+    "long_1m_compact_20k_at_150k": 1.0148,
+    "long_1m_compact_20k_at_150k_offpeak": 0.7298,
+    "long_1m_compact_20k_at_150k_peak": 1.4595,
+    "long_1m_compact_20k_at_200k": 1.2962,
     "long_1m_compact_20k_at_200k_compactions": 5,
-    "long_1m_compact_20k_at_60k": 0.4846,
+    "long_1m_compact_20k_at_60k": 0.4864,
     "long_1m_compact_20k_at_60k_compactions": 24,
-    "long_1m_no_compaction": 6.2444,
-    "long_1m_no_compaction_offpeak": 4.508,
-    "long_1m_no_compaction_peak": 9.0159,
+    "long_1m_no_compaction": 6.2559,
+    "long_1m_no_compaction_offpeak": 4.4987,
+    "long_1m_no_compaction_peak": 8.9974,
     "requests_for_median_task_at_threshold_150k": 59,
     "requests_p90": 171,
-    "saving_vs_no_compaction_at_150k_pct": 83.8,
-    "task_ceiling144_compact_20k_at_150k": 0.1434,
-    "task_ceiling144_no_compaction": 0.1742,
-    "task_median_no_compaction": 0.04061,
-    "task_p90_compact_20k_at_150k": 0.1607,
-    "task_p90_no_compaction": 0.2351
+    "saving_vs_no_compaction_at_150k_pct": 83.78,
+    "task_ceiling144_compact_20k_at_150k": 0.1442,
+    "task_ceiling144_no_compaction": 0.1751,
+    "task_median_no_compaction": 0.04081,
+    "task_p90_compact_20k_at_150k": 0.1615,
+    "task_p90_no_compaction": 0.2364
   },
   "curve_compact_to_20k": [
     {
       "compactions": 47,
-      "cost": 0.3642,
+      "cost": 0.3654,
       "threshold": 40000
     },
     {
       "compactions": 24,
-      "cost": 0.4846,
+      "cost": 0.4864,
       "threshold": 60000
     },
     {
       "compactions": 16,
-      "cost": 0.6033,
+      "cost": 0.6055,
       "threshold": 80000
     },
     {
       "compactions": 12,
-      "cost": 0.7217,
+      "cost": 0.7246,
       "threshold": 100000
     },
     {
       "compactions": 9,
-      "cost": 0.8428,
+      "cost": 0.8421,
       "threshold": 120000
     },
     {
       "compactions": 8,
-      "cost": 0.9682,
+      "cost": 0.9634,
       "threshold": 140000
     },
     {
       "compactions": 6,
-      "cost": 1.0954,
+      "cost": 1.0975,
       "threshold": 160000
     },
     {
       "compactions": 6,
-      "cost": 1.2043,
+      "cost": 1.21,
       "threshold": 180000
     },
     {
       "compactions": 5,
-      "cost": 1.2915,
+      "cost": 1.2962,
       "threshold": 200000
     },
     {
       "compactions": 4,
-      "cost": 1.4417,
+      "cost": 1.4436,
       "threshold": 220000
     },
     {
       "compactions": 4,
-      "cost": 1.5152,
+      "cost": 1.5146,
       "threshold": 240000
     },
     {
       "compactions": 4,
-      "cost": 1.6868,
+      "cost": 1.6871,
       "threshold": 260000
     },
     {
       "compactions": 3,
-      "cost": 1.7566,
+      "cost": 1.7611,
       "threshold": 280000
     },
     {
       "compactions": 3,
-      "cost": 1.8316,
+      "cost": 1.838,
       "threshold": 300000
     },
     {
       "compactions": 3,
-      "cost": 1.9737,
+      "cost": 1.9742,
       "threshold": 320000
     },
     {
       "compactions": 3,
-      "cost": 2.1694,
+      "cost": 2.1695,
       "threshold": 340000
     },
     {
       "compactions": 2,
-      "cost": 2.2468,
+      "cost": 2.2506,
       "threshold": 360000
     },
     {
       "compactions": 2,
-      "cost": 2.2821,
+      "cost": 2.2856,
       "threshold": 380000
     },
     {
       "compactions": 2,
-      "cost": 2.3468,
+      "cost": 2.3542,
       "threshold": 400000
     },
     {
       "compactions": 2,
-      "cost": 2.4464,
+      "cost": 2.4499,
       "threshold": 420000
     },
     {
       "compactions": 2,
-      "cost": 2.5714,
+      "cost": 2.5752,
       "threshold": 440000
     },
     {
       "compactions": 2,
-      "cost": 2.7259,
+      "cost": 2.73,
       "threshold": 460000
     },
     {
       "compactions": 2,
-      "cost": 2.9098,
+      "cost": 2.9145,
       "threshold": 480000
     },
     {
       "compactions": 2,
-      "cost": 3.1231,
+      "cost": 3.1286,
       "threshold": 500000
     },
     {
       "compactions": 1,
-      "cost": 3.2423,
+      "cost": 3.2482,
       "threshold": 520000
     },
     {
       "compactions": 1,
-      "cost": 3.2525,
+      "cost": 3.2586,
       "threshold": 540000
     },
     {
       "compactions": 1,
-      "cost": 3.2726,
+      "cost": 3.2788,
       "threshold": 560000
     },
     {
       "compactions": 1,
-      "cost": 3.3025,
+      "cost": 3.3088,
       "threshold": 580000
     },
     {
       "compactions": 1,
-      "cost": 3.3422,
+      "cost": 3.3488,
       "threshold": 600000
     },
     {
       "compactions": 1,
-      "cost": 3.3945,
+      "cost": 3.3986,
       "threshold": 620000
     },
     {
       "compactions": 1,
-      "cost": 3.4543,
+      "cost": 3.4615,
       "threshold": 640000
     },
     {
       "compactions": 1,
-      "cost": 3.5239,
+      "cost": 3.5315,
       "threshold": 660000
     },
     {
       "compactions": 1,
-      "cost": 3.6034,
+      "cost": 3.6114,
       "threshold": 680000
     },
     {
       "compactions": 1,
-      "cost": 3.6926,
+      "cost": 3.7012,
       "threshold": 700000
     },
     {
       "compactions": 1,
-      "cost": 3.7969,
+      "cost": 3.8008,
       "threshold": 720000
     },
     {
       "compactions": 1,
-      "cost": 3.9062,
+      "cost": 3.9103,
       "threshold": 740000
     },
     {
       "compactions": 1,
-      "cost": 4.0254,
+      "cost": 4.0359,
       "threshold": 760000
     },
     {
       "compactions": 1,
-      "cost": 4.1543,
+      "cost": 4.1656,
       "threshold": 780000
     },
     {
       "compactions": 1,
-      "cost": 4.2931,
+      "cost": 4.3052,
       "threshold": 800000
     },
     {
       "compactions": 1,
-      "cost": 4.4493,
+      "cost": 4.4547,
       "threshold": 820000
     },
     {
       "compactions": 1,
-      "cost": 4.6082,
+      "cost": 4.614,
       "threshold": 840000
     },
     {
       "compactions": 1,
-      "cost": 4.7769,
+      "cost": 4.7832,
       "threshold": 860000
     },
     {
       "compactions": 1,
-      "cost": 4.9554,
+      "cost": 4.9714,
       "threshold": 880000
     },
     {
       "compactions": 1,
-      "cost": 5.1437,
+      "cost": 5.1608,
       "threshold": 900000
     },
     {
       "compactions": 1,
-      "cost": 5.352,
+      "cost": 5.3601,
       "threshold": 920000
     },
     {
       "compactions": 1,
-      "cost": 5.5604,
+      "cost": 5.5693,
       "threshold": 940000
     },
     {
       "compactions": 1,
-      "cost": 5.7786,
+      "cost": 5.7883,
       "threshold": 960000
     },
     {
       "compactions": 1,
-      "cost": 6.0066,
+      "cost": 6.0171,
       "threshold": 980000
     },
     {
       "compactions": 1,
-      "cost": 6.2444,
+      "cost": 6.2559,
       "threshold": 1000000
     }
   ],
   "curve_observed_compact_to_57k": [
     {
-      "compactions": 238,
-      "cost": 0.7044,
+      "compactions": 237,
+      "cost": 0.7058,
       "threshold": 60000
     },
     {
       "compactions": 39,
-      "cost": 0.8205,
+      "cost": 0.8222,
       "threshold": 80000
     },
     {
       "compactions": 21,
-      "cost": 0.9353,
+      "cost": 0.9374,
       "threshold": 100000
     },
     {
       "compactions": 14,
-      "cost": 1.0524,
+      "cost": 1.0544,
       "threshold": 120000
     },
     {
       "compactions": 11,
-      "cost": 1.1624,
+      "cost": 1.1659,
       "threshold": 140000
     },
     {
       "compactions": 9,
-      "cost": 1.2893,
+      "cost": 1.2847,
       "threshold": 160000
     },
     {
       "compactions": 7,
-      "cost": 1.3883,
+      "cost": 1.392,
       "threshold": 180000
     },
     {
       "compactions": 6,
-      "cost": 1.496,
+      "cost": 1.5002,
       "threshold": 200000
     },
     {
       "compactions": 5,
-      "cost": 1.6158,
+      "cost": 1.6191,
       "threshold": 220000
     },
     {
       "compactions": 5,
-      "cost": 1.7361,
+      "cost": 1.7411,
       "threshold": 240000
     },
     {
       "compactions": 4,
-      "cost": 1.8228,
+      "cost": 1.8249,
       "threshold": 260000
     },
     {
       "compactions": 4,
-      "cost": 1.9473,
+      "cost": 1.9485,
       "threshold": 280000
     },
     {
       "compactions": 3,
-      "cost": 2.0763,
+      "cost": 2.0807,
       "threshold": 300000
     },
     {
       "compactions": 3,
-      "cost": 2.1298,
+      "cost": 2.1347,
       "threshold": 320000
     },
     {
       "compactions": 3,
-      "cost": 2.2418,
+      "cost": 2.2478,
       "threshold": 340000
     },
     {
       "compactions": 3,
-      "cost": 2.4193,
+      "cost": 2.4202,
       "threshold": 360000
     },
     {
       "compactions": 2,
-      "cost": 2.5387,
+      "cost": 2.5432,
       "threshold": 380000
     },
     {
       "compactions": 2,
-      "cost": 2.5671,
+      "cost": 2.5723,
       "threshold": 400000
     },
     {
       "compactions": 2,
-      "cost": 2.6267,
+      "cost": 2.6325,
       "threshold": 420000
     },
     {
       "compactions": 2,
-      "cost": 2.7146,
+      "cost": 2.7213,
       "threshold": 440000
     },
     {
       "compactions": 2,
-      "cost": 2.8353,
+      "cost": 2.8396,
       "threshold": 460000
     },
     {
       "compactions": 2,
-      "cost": 2.9828,
+      "cost": 2.9875,
       "threshold": 480000
     },
     {
       "compactions": 2,
-      "cost": 3.1598,
+      "cost": 3.165,
       "threshold": 500000
     },
     {
       "compactions": 2,
-      "cost": 3.3717,
+      "cost": 3.3777,
       "threshold": 520000
     },
     {
       "compactions": 1,
-      "cost": 3.4646,
+      "cost": 3.471,
       "threshold": 540000
     },
     {
       "compactions": 1,
-      "cost": 3.4756,
+      "cost": 3.482,
       "threshold": 560000
     },
     {
       "compactions": 1,
-      "cost": 3.4963,
+      "cost": 3.5029,
       "threshold": 580000
     },
     {
       "compactions": 1,
-      "cost": 3.5269,
+      "cost": 3.5337,
       "threshold": 600000
     },
     {
       "compactions": 1,
-      "cost": 3.5696,
+      "cost": 3.5743,
       "threshold": 620000
     },
     {
       "compactions": 1,
-      "cost": 3.6202,
+      "cost": 3.6276,
       "threshold": 640000
     },
     {
       "compactions": 1,
-      "cost": 3.6807,
+      "cost": 3.6885,
       "threshold": 660000
     },
     {
       "compactions": 1,
-      "cost": 3.751,
+      "cost": 3.7592,
       "threshold": 680000
     },
     {
       "compactions": 1,
-      "cost": 3.8311,
+      "cost": 3.8398,
       "threshold": 700000
     },
     {
       "compactions": 1,
-      "cost": 3.9258,
+      "cost": 3.9302,
       "threshold": 720000
     },
     {
       "compactions": 1,
-      "cost": 4.026,
+      "cost": 4.0305,
       "threshold": 740000
     },
     {
       "compactions": 1,
-      "cost": 4.136,
+      "cost": 4.1465,
       "threshold": 760000
     },
     {
       "compactions": 1,
-      "cost": 4.2558,
+      "cost": 4.267,
       "threshold": 780000
     },
     {
       "compactions": 1,
-      "cost": 4.3854,
+      "cost": 4.3974,
       "threshold": 800000
     },
     {
       "compactions": 1,
-      "cost": 4.5321,
+      "cost": 4.5377,
       "threshold": 820000
     },
     {
       "compactions": 1,
-      "cost": 4.6818,
+      "cost": 4.6879,
       "threshold": 840000
     },
     {
       "compactions": 1,
-      "cost": 4.8413,
+      "cost": 4.8479,
       "threshold": 860000
     },
     {
       "compactions": 1,
-      "cost": 5.0107,
+      "cost": 5.0265,
       "threshold": 880000
     },
     {
       "compactions": 1,
-      "cost": 5.1899,
+      "cost": 5.2067,
       "threshold": 900000
     },
     {
       "compactions": 1,
-      "cost": 5.3885,
+      "cost": 5.3968,
       "threshold": 920000
     },
     {
       "compactions": 1,
-      "cost": 5.5878,
+      "cost": 5.5968,
       "threshold": 940000
     },
     {
       "compactions": 1,
-      "cost": 5.7969,
+      "cost": 5.8066,
       "threshold": 960000
     },
     {
       "compactions": 1,
-      "cost": 6.0157,
+      "cost": 6.0263,
       "threshold": 980000
     },
     {
       "compactions": 1,
-      "cost": 6.2444,
+      "cost": 6.2559,
       "threshold": 1000000
     }
   ],
   "measured": {
-    "compactions": 103,
+    "compactions": 105,
     "max_prompt": {
       "max": 551007,
-      "mean": 135393.71,
+      "mean": 135395.43,
       "median": 138741,
       "n": 119,
       "p10": 66734,
       "p25": 93174,
       "p75": 169198,
-      "p90": 170004
+      "p90": 170005
     },
     "observed_compaction_post_prompt": {
       "max": 75703,
-      "mean": 56392.14,
+      "mean": 56442.97,
       "median": 56910,
-      "n": 103,
-      "p10": 45818,
-      "p25": 51129,
-      "p75": 61189,
-      "p90": 66046
+      "n": 105,
+      "p10": 45843,
+      "p25": 51066,
+      "p75": 61320,
+      "p90": 66158
     },
     "observed_compaction_pre_prompt": {
       "max": 272004,
-      "mean": 172263.81,
-      "median": 169406,
-      "n": 103,
-      "p10": 166744,
-      "p25": 168497,
-      "p75": 169861,
-      "p90": 170244
+      "mean": 172220.28,
+      "median": 169407,
+      "n": 105,
+      "p10": 166762,
+      "p25": 168542,
+      "p75": 169878,
+      "p90": 170210
     },
-    "peak_request_share": 0.3852,
+    "peak_request_share": 0.3906,
     "prompt_at_first_request": {
       "max": 28984,
       "mean": 27086.59,
@@ -556,17 +556,17 @@
     },
     "prompt_growth_per_request": {
       "max": 298979,
-      "mean": 2005.52,
-      "median": 990,
-      "n": 12241,
+      "mean": 2001.78,
+      "median": 992,
+      "n": 12349,
       "p10": 320,
-      "p25": 537,
+      "p25": 539,
       "p75": 1880,
-      "p90": 3711
+      "p90": 3705
     },
     "requests_per_task": {
       "max": 3214,
-      "mean": 105.01,
+      "mean": 105.93,
       "median": 59,
       "n": 119,
       "p10": 16,
@@ -579,14 +579,14 @@
   },
   "model": {
     "blended_by_peak_share": {
-      "hit": 0.004156,
-      "miss": 0.20778,
-      "out": 0.83112
+      "hit": 0.004172,
+      "miss": 0.20859,
+      "out": 0.83436
     },
     "cache_hit_share": 0.98,
-    "growth_per_request": 990,
+    "growth_per_request": 992,
     "input_output_ratio": 200,
-    "observed_ceiling": 169406,
+    "observed_ceiling": 169407,
     "prices_usd_per_1m": {
       "off": {
         "hit": 0.003,
@@ -599,40 +599,52 @@
         "out": 1.2
       }
     },
-    "requests_to_1m": 983,
+    "requests_to_1m": 981,
     "requests_to_1m_by_growth": {
-      "median_growth": 983,
-      "p25_growth": 1813,
+      "median_growth": 981,
+      "p25_growth": 1806,
       "p75_growth": 518
     },
     "requests_to_observed_ceiling": 144,
     "start_prompt": 26876
   },
   "runtime_workspaces": {
-    "activations": 2530,
-    "compaction_events": 90,
+    "activations": 2531,
+    "ai_user_dirs": 196,
+    "compaction_events": 91,
     "compaction_tokens": {
       "max": 498570,
-      "mean": 281411.18,
-      "median": 267802.0,
-      "n": 90
+      "mean": 280168.53,
+      "median": 265097,
+      "n": 91
     },
     "idle_eval_tokens": {
       "max": 498570,
-      "mean": 115401.43,
-      "median": 114274,
-      "n": 3747,
-      "p10": 60759,
-      "p25": 82440,
-      "p75": 143984,
-      "p90": 162156
+      "mean": 115394.73,
+      "median": 114241.0,
+      "n": 3750,
+      "p10": 60774,
+      "p25": 82412,
+      "p75": 143995,
+      "p90": 162161
     },
-    "idle_evaluations": 3747,
+    "idle_evaluations": 3750,
+    "idle_evaluations_per_workspace": {
+      "max": 202,
+      "mean": 22.66,
+      "median": 14.0,
+      "n": 184,
+      "p10": 4,
+      "p25": 6,
+      "p75": 25,
+      "p90": 47
+    },
     "thresholds_seen": {
-      "150000": 5,
+      "150000": 8,
       "200000": 4161
     },
     "user_logs": 184,
-    "users_with_compaction": 34
+    "user_logs_with_idle_eval": 184,
+    "users_with_compaction": 35
   }
 }
