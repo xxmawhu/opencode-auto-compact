@@ -49,7 +49,7 @@ const TARGET_DAYS = 30;
 export const DEFAULTS = {
   // Every ai-user project tree, not just `dev/`: regular_task, release and
   // quant also host projects whose logs never appeared in the audit before
-  // (e.g. /usr/maxx/regular_task/opencode-auto-compact/log/install.*.log).
+  // (e.g. `<group>/<repo>/<project>/log/install.*.log`).
   // `ai/`, `bdt2cpp/`, `hftapi/` and `history_data/` are registered ai-user
   // projects too; without them 11 registered projects had no log coverage.
   roots: AUDIT_GROUPS.map((group) => path.join(AI_PROJECTS_ROOT, group)),
