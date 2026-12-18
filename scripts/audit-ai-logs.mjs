@@ -24,6 +24,23 @@ import { fileURLToPath } from "node:url";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(SCRIPT_DIR, "..");
+// The audited projects live next to this checkout in the shared AI tree; derive
+// it from the checkout instead of hardcoding a host path, so a public clone
+// carries no infrastructure layout. `AI_PROJECTS_ROOT` only overrides the
+// derived base for unusual layouts (never required for the cron contract).
+export const AUDIT_GROUPS = [
+  "dev",
+  "regular_task",
+  "release",
+  "quant",
+  "ai",
+  "bdt2cpp",
+  "hftapi",
+  "history_data",
+];
+export const AI_PROJECTS_ROOT = path.resolve(
+  process.env.AI_PROJECTS_ROOT || path.resolve(PROJECT_ROOT, "../../../.."),
+);
 
 // The monitoring contract is "at least 30 days"; the report states progress so
 // the requirement can be audited from any single day's file.
@@ -35,16 +52,7 @@ export const DEFAULTS = {
   // (e.g. /usr/maxx/regular_task/opencode-auto-compact/log/install.*.log).
   // `ai/`, `bdt2cpp/`, `hftapi/` and `history_data/` are registered ai-user
   // projects too; without them 11 registered projects had no log coverage.
-  roots: [
-    "/mnt/beegfs_data/usr/maxx/dev",
-    "/mnt/beegfs_data/usr/maxx/regular_task",
-    "/mnt/beegfs_data/usr/maxx/release",
-    "/mnt/beegfs_data/usr/maxx/quant",
-    "/mnt/beegfs_data/usr/maxx/ai",
-    "/mnt/beegfs_data/usr/maxx/bdt2cpp",
-    "/mnt/beegfs_data/usr/maxx/hftapi",
-    "/mnt/beegfs_data/usr/maxx/history_data",
-  ],
+  roots: AUDIT_GROUPS.map((group) => path.join(AI_PROJECTS_ROOT, group)),
   // Project logs commonly sit 5-6 levels down (`<group>/<repo>/<proj>/log`,
   // `<group>/<repo>/<proj>/<sub>/log`). Depth 4 missed every one of those.
   maxDepth: 6,
@@ -370,7 +378,7 @@ export function normalizeSignature(text) {
     String(text)
       .replace(/[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9:.+Z-]+/g, "<ts>")
       .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "<uuid>")
-      // Host object ids such as ses_19cdc6c20ffe..., msg_1e3d..., job_ab12...
+      // Host object ids such as ses_example..., msg_1e3d..., job_ab12...
       .replace(/\b[a-z]{2,5}_[A-Za-z0-9]{8,}\b/g, "<id>")
       .replace(/\bpid[=:\s]*\d+\b/gi, "pid=<n>")
       .replace(/\b\d+(\.\d+)?\s*(ms|us|ns|s|sec|seconds|bytes|kb|mb|gb)\b/gi, "<num><unit>")

@@ -26,7 +26,7 @@
 # must never fail the scheduler. Full output goes to ./log/ one level deep.
 set -uo pipefail
 
-ROOT="/mnt/beegfs_data/usr/maxx/dev/agents-tools/plugin/opencode-auto-compact"
+ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd -P)"
 NODE="/usr/bin/node"
 LEDGER="${ROOT}/audit/pending-issues.json"
 STAMP="$(date -u +%Y%m%d)"
@@ -34,42 +34,42 @@ LOG="${ROOT}/log/close-verified-issues.${STAMP}.log"
 REPORT="${ROOT}/audit/reports/log-audit.${STAMP}.md"
 
 log_line() {
-	printf '%s [%s] %s\n' "$(date -u +%FT%TZ)" "$1" "$2" >>"${LOG}"
+  printf '%s [%s] %s\n' "$(date -u +%FT%TZ)" "$1" "$2" >>"${LOG}"
 }
 
 # The markdown parse and the atomic ledger replace live in one node module so a
 # half-written ledger is impossible: the module writes next to the target (same
 # filesystem, so rename is atomic) and renames over it.
 close_entries() {
-	"${NODE}" "${ROOT}/scripts/close-verified-issues.mjs" \
-		"${LEDGER}" "${REPORT}" "${STAMP}" "${ROOT}" "${ROOT}" >>"${LOG}" 2>&1
+  "${NODE}" "${ROOT}/scripts/close-verified-issues.mjs" \
+    "${LEDGER}" "${REPORT}" "${STAMP}" "${ROOT}" "${ROOT}" >>"${LOG}" 2>&1
 }
 
 main() {
-	mkdir -p "${ROOT}/log" || return 0
+  mkdir -p "${ROOT}/log" || return 0
 
-	if [[ ! -f "${LEDGER}" ]]; then
-		log_line error "ledger missing: ${LEDGER}"
-		return 0
-	fi
+  if [[ ! -f "${LEDGER}" ]]; then
+    log_line error "ledger missing: ${LEDGER}"
+    return 0
+  fi
 
-	if [[ ! -f "${REPORT}" ]]; then
-		log_line info "no report for ${STAMP}, nothing to close"
-		return 0
-	fi
+  if [[ ! -f "${REPORT}" ]]; then
+    log_line info "no report for ${STAMP}, nothing to close"
+    return 0
+  fi
 
-	if [[ ! -x "${NODE}" ]]; then
-		log_line error "node not executable: ${NODE}"
-		return 0
-	fi
+  if [[ ! -x "${NODE}" ]]; then
+    log_line error "node not executable: ${NODE}"
+    return 0
+  fi
 
-	if close_entries; then
-		log_line info "done"
-	else
-		log_line error "node exited $?"
-	fi
+  if close_entries; then
+    log_line info "done"
+  else
+    log_line error "node exited $?"
+  fi
 
-	return 0
+  return 0
 }
 
 main "$@"

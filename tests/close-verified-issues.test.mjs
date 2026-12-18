@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { AI_PROJECTS_ROOT } from "../scripts/audit-ai-logs.mjs";
 import {
   errorTotal,
   evaluateClosures,
@@ -68,7 +69,7 @@ test("parseReportCounts ignores the change table's previous-window counts", () =
 test("normalizeRow strips the home marker and the audit root", () => {
   assert.equal(normalizeRow("shell-tools/repo-updater (home)"), "shell-tools/repo-updater");
   assert.equal(
-    normalizeRow("/mnt/beegfs_data/usr/maxx/dev/poly/poly-account-data (home)"),
+    normalizeRow(`${AI_PROJECTS_ROOT}/dev/poly/poly-account-data (home)`),
     "poly/poly-account-data",
   );
   assert.equal(normalizeRow("  x/y  "), "x/y");

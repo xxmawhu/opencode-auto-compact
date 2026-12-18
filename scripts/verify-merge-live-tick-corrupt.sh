@@ -13,7 +13,8 @@ set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-TARGET=/mnt/beegfs_data/usr/maxx/quant/data/merge-live-tick/merge-live-tick
+AI_PROJECTS_ROOT="${AI_PROJECTS_ROOT:-$(cd "$PROJECT_ROOT/../../../.." && pwd -P)}"
+TARGET="$AI_PROJECTS_ROOT/quant/data/merge-live-tick/merge-live-tick"
 LOG_DIR="$PROJECT_ROOT/log"
 
 count_pattern() {

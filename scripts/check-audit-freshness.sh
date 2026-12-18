@@ -12,7 +12,7 @@
 # must never fail the scheduler.
 set -uo pipefail
 
-ROOT="/mnt/beegfs_data/usr/maxx/dev/agents-tools/plugin/opencode-auto-compact"
+ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd -P)"
 STAMP="$(date +%Y%m%d)"
 REPORT="${ROOT}/audit/reports/log-audit.${STAMP}.md"
 LOG="${ROOT}/log/log-audit-freshness.${STAMP}.log"
@@ -25,85 +25,85 @@ CRON_DIGEST="${ROOT}/issues/log-audit-cron-missing-${STAMP}.md"
 # full scan finishes at ~12:00 (merge-live-tick) is still half-written at 06:40,
 # so closings that depend on a completed scan only become judgeable there.
 REQUIRED_ENTRIES=(
-	"scripts/daily-log-audit.sh"
-	"scripts/daily-log-audit-recheck.sh"
-	"scripts/check-audit-freshness.sh"
-	"scripts/check-issue-status.sh"
+  "scripts/daily-log-audit.sh"
+  "scripts/daily-log-audit-recheck.sh"
+  "scripts/check-audit-freshness.sh"
+  "scripts/check-issue-status.sh"
 )
 
 log_line() {
-	local level="$1"
-	shift
-	printf '%s [%s] %s\n' "$(date -u +%FT%TZ)" "${level}" "$*" >>"${LOG}"
+  local level="$1"
+  shift
+  printf '%s [%s] %s\n' "$(date -u +%FT%TZ)" "${level}" "$*" >>"${LOG}"
 }
 
 write_digest() {
-	local tmp
-	tmp="$(mktemp "${DIGEST}.tmp.XXXXXX")" || return 1
-	{
-		printf '# 日志巡检 %s 未产出\n\n' "${STAMP}"
-		printf -- '- 期望报告：`audit/reports/log-audit.%s.md`\n' "${STAMP}"
-		printf -- '- 检查日志：`log/log-audit-freshness.%s.log`\n' "${STAMP}"
-		printf -- '- 可能原因：crontab 06:40 条目丢失、主机重启后 crontab 未加载、脚本被移动\n'
-		printf -- '- 处置：确认 `~/.local/bin/CRONTAB query` 含 `scripts/daily-log-audit.sh`，'
-		printf '恢复条目后重跑该脚本；30 天监测期内不得断档\n'
-	} >"${tmp}" || {
-		rm -f "${tmp}"
-		return 1
-	}
-	mv -f "${tmp}" "${DIGEST}"
+  local tmp
+  tmp="$(mktemp "${DIGEST}.tmp.XXXXXX")" || return 1
+  {
+    printf '# 日志巡检 %s 未产出\n\n' "${STAMP}"
+    printf -- '- 期望报告：`audit/reports/log-audit.%s.md`\n' "${STAMP}"
+    printf -- '- 检查日志：`log/log-audit-freshness.%s.log`\n' "${STAMP}"
+    printf -- '- 可能原因：crontab 06:40 条目丢失、主机重启后 crontab 未加载、脚本被移动\n'
+    printf -- '- 处置：确认 `~/.local/bin/CRONTAB query` 含 `scripts/daily-log-audit.sh`，'
+    printf '恢复条目后重跑该脚本；30 天监测期内不得断档\n'
+  } >"${tmp}" || {
+    rm -f "${tmp}"
+    return 1
+  }
+  mv -f "${tmp}" "${DIGEST}"
 }
 
 write_cron_digest() {
-	local tmp
-	tmp="$(mktemp "${CRON_DIGEST}.tmp.XXXXXX")" || return 1
-	{
-		printf '# 日志巡检 crontab 条目缺失 %s\n\n' "${STAMP}"
-		printf -- '- 检查日志：`log/log-audit-freshness.%s.log`\n' "${STAMP}"
-		printf -- '- 缺失条目：\n'
-		printf -- '  - `%s`\n' "$@"
-		printf -- '- 影响：缺失的每日任务不再运行，30 天监测出现断档且无失败提示\n'
-		printf -- '- 处置：`~/.local/bin/CRONTAB add -f <脚本> -H <时> -m <分>` 恢复条目，'
-		printf '再跑 `~/.local/bin/CRONTAB query` 确认三条齐全\n'
-	} >"${tmp}" || {
-		rm -f "${tmp}"
-		return 1
-	}
-	mv -f "${tmp}" "${CRON_DIGEST}"
+  local tmp
+  tmp="$(mktemp "${CRON_DIGEST}.tmp.XXXXXX")" || return 1
+  {
+    printf '# 日志巡检 crontab 条目缺失 %s\n\n' "${STAMP}"
+    printf -- '- 检查日志：`log/log-audit-freshness.%s.log`\n' "${STAMP}"
+    printf -- '- 缺失条目：\n'
+    printf -- '  - `%s`\n' "$@"
+    printf -- '- 影响：缺失的每日任务不再运行，30 天监测出现断档且无失败提示\n'
+    printf -- '- 处置：`~/.local/bin/CRONTAB add -f <脚本> -H <时> -m <分>` 恢复条目，'
+    printf '再跑 `~/.local/bin/CRONTAB query` 确认三条齐全\n'
+  } >"${tmp}" || {
+    rm -f "${tmp}"
+    return 1
+  }
+  mv -f "${tmp}" "${CRON_DIGEST}"
 }
 
 # Prints the required entries that are absent from the current crontab.
 missing_entries() {
-	local listing entry
-	listing="$(crontab -l 2>/dev/null)" || true
-	for entry in "${REQUIRED_ENTRIES[@]}"; do
-		if ! rg -Fq "${entry}" <<<"${listing}"; then
-			printf '%s\n' "${entry}"
-		fi
-	done
+  local listing entry
+  listing="$(crontab -l 2>/dev/null)" || true
+  for entry in "${REQUIRED_ENTRIES[@]}"; do
+    if ! rg -Fq "${entry}" <<<"${listing}"; then
+      printf '%s\n' "${entry}"
+    fi
+  done
 }
 
 main() {
-	mkdir -p "${ROOT}/log" "${ROOT}/issues" || exit 0
+  mkdir -p "${ROOT}/log" "${ROOT}/issues" || exit 0
 
-	if [[ -f "${REPORT}" ]]; then
-		log_line info "OK report present: ${REPORT}"
-	else
-		log_line error "FAILED report missing: ${REPORT}"
-		write_digest || log_line error "FAILED cannot write digest: ${DIGEST}"
-	fi
+  if [[ -f "${REPORT}" ]]; then
+    log_line info "OK report present: ${REPORT}"
+  else
+    log_line error "FAILED report missing: ${REPORT}"
+    write_digest || log_line error "FAILED cannot write digest: ${DIGEST}"
+  fi
 
-	local -a missing=()
-	mapfile -t missing < <(missing_entries)
-	if [[ ${#missing[@]} -eq 0 ]]; then
-		log_line info "OK all ${#REQUIRED_ENTRIES[@]} crontab entries present"
-		exit 0
-	fi
+  local -a missing=()
+  mapfile -t missing < <(missing_entries)
+  if [[ ${#missing[@]} -eq 0 ]]; then
+    log_line info "OK all ${#REQUIRED_ENTRIES[@]} crontab entries present"
+    exit 0
+  fi
 
-	log_line error "FAILED crontab entries missing: ${missing[*]}"
-	write_cron_digest "${missing[@]}" ||
-		log_line error "FAILED cannot write digest: ${CRON_DIGEST}"
-	exit 0
+  log_line error "FAILED crontab entries missing: ${missing[*]}"
+  write_cron_digest "${missing[@]}" ||
+    log_line error "FAILED cannot write digest: ${CRON_DIGEST}"
+  exit 0
 }
 
 main "$@"

@@ -13,7 +13,8 @@ set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-TARGET=/mnt/beegfs_data/usr/maxx/dev/shell-tools/repo-updater/repo-updater
+AI_PROJECTS_ROOT="${AI_PROJECTS_ROOT:-$(cd "$PROJECT_ROOT/../../../.." && pwd -P)}"
+TARGET="$AI_PROJECTS_ROOT/dev/shell-tools/repo-updater/repo-updater"
 FIX_COMMIT=9e1b44e
 LOG_DIR="$PROJECT_ROOT/log"
 

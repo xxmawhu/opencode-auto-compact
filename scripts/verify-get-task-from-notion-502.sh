@@ -12,7 +12,8 @@ set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-TARGET=/mnt/beegfs_data/usr/maxx/dev/agents-tools/get-task-from-notion/get-task-from-notion
+AI_PROJECTS_ROOT="${AI_PROJECTS_ROOT:-$(cd "$PROJECT_ROOT/../../../.." && pwd -P)}"
+TARGET="$AI_PROJECTS_ROOT/dev/agents-tools/get-task-from-notion/get-task-from-notion"
 LOG_DIR="$PROJECT_ROOT/log"
 
 # The commit that actually changed the two log signatures (issues 2cfa1e52 /

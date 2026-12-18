@@ -13,33 +13,33 @@
 # Contract: zero arguments, zero environment variables, always exits 0.
 set -uo pipefail
 
-ROOT="/mnt/beegfs_data/usr/maxx/dev/agents-tools/plugin/opencode-auto-compact"
+ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd -P)"
 STAMP="$(date +%Y%m%d)"
 LOG="${ROOT}/log/cleanup-test-artifacts.${STAMP}.log"
 
 log_line() {
-	printf '%s [info] %s\n' "$(date -u +%FT%TZ)" "$*" >>"${LOG}"
+  printf '%s [info] %s\n' "$(date -u +%FT%TZ)" "$*" >>"${LOG}"
 }
 
 mkdir -p "${ROOT}/log" || exit 0
 
 shopt -s nullglob
 leftovers=(
-	"${ROOT}"/issues/issue-status-change-TEST-*.md
-	"${ROOT}"/audit/issue-status-change-TEST-*.md
-	"${ROOT}"/audit/issue-status-snapshot-TEST*.txt
+  "${ROOT}"/issues/issue-status-change-TEST-*.md
+  "${ROOT}"/audit/issue-status-change-TEST-*.md
+  "${ROOT}"/audit/issue-status-snapshot-TEST*.txt
 )
 shopt -u nullglob
 
 if [[ ${#leftovers[@]} -eq 0 ]]; then
-	log_line "no leftover TEST artifacts"
-	exit 0
+  log_line "no leftover TEST artifacts"
+  exit 0
 fi
 
 # basenames keep the log line readable and prove which files were touched.
 names=()
 for file in "${leftovers[@]}"; do
-	names+=("${file##*/}")
+  names+=("${file##*/}")
 done
 log_line "remove ${#leftovers[@]} leftover TEST artifacts (stub-generated, not evidence): ${names[*]}"
 rm -f -- "${leftovers[@]}"

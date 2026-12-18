@@ -63,7 +63,13 @@ function runVerify({ script, logDir }, fixCommit) {
     readFileSync(script, "utf8").replace(/^FIX_COMMIT=.*$/m, `FIX_COMMIT=${fixCommit}`),
   );
   chmodSync(patched, 0o755);
-  return spawnSync("bash", [patched], { encoding: "utf8", timeout: SPAWN_TIMEOUT_MS });
+  return spawnSync("bash", [patched], {
+    encoding: "utf8",
+    timeout: SPAWN_TIMEOUT_MS,
+    // The verifier derives the audited tree from its own checkout; the sandbox
+    // copy lives under tests/, so pin the base to this repository's real tree.
+    env: { ...process.env, AI_PROJECTS_ROOT: resolve(ROOT, "../../../..") },
+  });
 }
 
 function verdict(stdout) {

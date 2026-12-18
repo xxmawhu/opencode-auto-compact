@@ -132,7 +132,7 @@ test("classifyLine does not count mentions of the level in outcome metadata", ()
     "reason: 修复后 16 个周期无新增 ERROR 且无人工步骤",
     "[2026-11-19T11:55:40Z] verdict=PASS zero new ERROR across cycles 11:45/11:50/11:55",
     // A systemd unit directive, not an exception class.
-    "StandardError=append:/mnt/beegfs_data/usr/maxx/dev/live-ops/backup-shm-data/backup-shm-data/log/back-shm-data.log",
+    "StandardError=append:/srv/ai-projects/dev/live-ops/backup-shm-data/backup-shm-data/log/back-shm-data.log",
   ];
   // A report banner names the subject of the report, it is not a record:
   // the file it heads says "Total errors: 0" further down.
@@ -358,9 +358,9 @@ test("findUntriagedProjects flags projects missing from the triage ledger", () =
 
 test("normalizeSignature collapses timestamps, ids and paths", () => {
   const a =
-    "2026-11-19T01:02:03Z session ses_19cdc6c20ffeI2WuZ5rzKn47at failed to read /data/x/1.csv pid=4242 after 12 ms";
+    "2026-11-19T01:02:03Z session ses_example00000000000000000 failed to read /data/x/1.csv pid=4242 after 12 ms";
   const b =
-    "2026-11-20T11:22:33Z session ses_aaaaaaaaaaaa failed to read /data/y/2.csv pid=9 after 7 ms";
+    "2026-11-20T11:22:33Z session ses_example11111111111111111 failed to read /data/y/2.csv pid=9 after 7 ms";
   assert.equal(normalizeSignature(a), normalizeSignature(b));
   assert.ok(!normalizeSignature(a).includes("4242"));
 });
@@ -770,14 +770,14 @@ test("scanFile keeps a traceback at its record's declared level", async () => {
       file,
       [
         `${when} | WARNING  | repo_api.notify:_send_via_tg_cli:95 - Degraded, tg_msg CLI fallback failed (1): Traceback (most recent call last):`,
-        '  File "/mnt/beegfs_data/usr/maxx/dev/shell-tools/repo-updater/.local/bin/tg_msg", line 5, in <module>',
+        '  File "/srv/ai-projects/dev/shell-tools/repo-updater/.local/bin/tg_msg", line 5, in <module>',
         "    from tgmsg.cli import main",
         "ModuleNotFoundError: No module named 'tgmsg'",
         `${when} | INFO     | replaying yesterday: Traceback (most recent call last):`,
         "ValueError: an old error being echoed",
         `${when} | ERROR    | real failure`,
         "Traceback (most recent call last):",
-        '  File "/mnt/beegfs_data/usr/maxx/dev/project/main.py", line 1, in <module>',
+        '  File "/srv/ai-projects/dev/project/main.py", line 1, in <module>',
         "KeyError: 'trade_date'",
         "",
         `${when} | ERROR    | later single-line failure`,

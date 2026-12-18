@@ -15,13 +15,14 @@ import path from "node:path";
 // Same normalization the triage table uses, so "which report rows belong to
 // this ledger entry" has exactly one implementation: a row counts as the
 // project when it keeps the project name after dropping the audit root
-// (`dev/`, `/mnt/beegfs_data/usr/maxx/`) and the `(home)` marker.
-import { normalizeProjectName } from "./audit-ai-logs.mjs";
+// (`dev/` and the derived AI projects base) and the `(home)` marker.
+import { AI_PROJECTS_ROOT, normalizeProjectName } from "./audit-ai-logs.mjs";
 
 export function normalizeRow(name) {
+  const escapedRoot = AI_PROJECTS_ROOT.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const withoutRoot = String(name ?? "")
     .trim()
-    .replace(/^\/mnt\/beegfs_data\/usr\/maxx\//, "")
+    .replace(new RegExp(`^${escapedRoot}/`), "")
     .replace(/^\/home\/[^/]+\//, "");
   return normalizeProjectName(withoutRoot);
 }
