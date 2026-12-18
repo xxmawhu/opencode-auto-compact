@@ -77,25 +77,28 @@ test("a finished execution counts as idle on hosts that publish no session.idle"
   }
 });
 
-test("threshold is the fixed 200000 tokens", () => {
-  assert.equal(COMPACT_THRESHOLD_TOKENS, 200_000);
+test("threshold is the fixed 150000 tokens", () => {
+  assert.equal(COMPACT_THRESHOLD_TOKENS, 150_000);
 });
 
-test("exactly 200000 tokens does not compact, 200001 compacts", async () => {
-  const atThreshold = createHarness({ snapshot: snapshot(200_000) });
+test("exactly 150000 tokens does not compact, 150001 compacts", async () => {
+  // The threshold must stay below the host's native auto-compaction trigger
+  // (~168k on opencode 2.6.0); 200k left the plugin unreachable. See
+  // src/constants.ts for the measured evidence behind the value.
+  const atThreshold = createHarness({ snapshot: snapshot(150_000) });
   await atThreshold.runtime.onEvent(idleEvent());
   assert.equal(atThreshold.compactCalls.length, 0);
 
-  const aboveThreshold = createHarness({ snapshot: snapshot(200_001) });
+  const aboveThreshold = createHarness({ snapshot: snapshot(150_001) });
   await aboveThreshold.runtime.onEvent(idleEvent());
   assert.equal(aboveThreshold.compactCalls.length, 1);
-  assert.deepEqual(aboveThreshold.compactCalls[0].snap, snapshot(200_001));
+  assert.deepEqual(aboveThreshold.compactCalls[0].snap, snapshot(150_001));
 });
 
 test("the threshold cannot be changed through the environment", async () => {
   process.env.OPENCODE_AUTO_COMPACT_THRESHOLD = "1";
   try {
-    const harness = createHarness({ snapshot: snapshot(199_999) });
+    const harness = createHarness({ snapshot: snapshot(149_999) });
     await harness.runtime.onEvent(idleEvent());
     assert.equal(harness.compactCalls.length, 0);
   } finally {
@@ -458,7 +461,7 @@ test("v2 compacts a finished turn through session.context and session.compact", 
 test("v2 leaves an idle session under the fixed threshold alone", async () => {
   const events = createEventStream();
   const logs = [];
-  const { ctx, contextCalls, compactCalls } = v2Context({ tokens: 199_990, events, logs });
+  const { ctx, contextCalls, compactCalls } = v2Context({ tokens: 149_990, events, logs });
 
   const cleanup = await hybrid.setup(ctx);
   events.push({ type: "session.idle", data: { sessionID: "ses_v2" } });
