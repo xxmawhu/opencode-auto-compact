@@ -55,6 +55,20 @@ function installedLibDir(configDir) {
   return join(libRoot(configDir), `lib-${installedBuildId(configDir)}`);
 }
 
+// The live entry carries the build id in its file name so a host reload resolves
+// a new ES module URL instead of the cached export of the previous entry.
+function installedEntries(configDir) {
+  const dir = join(configDir, "plugin");
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).filter((name) => /^opencode-auto-compact-[0-9a-f]{32}\.ts$/.test(name));
+}
+
+function installedEntry(configDir) {
+  const names = installedEntries(configDir);
+  assert.equal(names.length, 1, `expected exactly one content-addressed entry, got ${names}`);
+  return join(configDir, "plugin", names[0]);
+}
+
 test("the single entry template default-exports the shared definition object", () => {
   const source = readFileSync(join(ROOT, "install", "opencode-auto-compact.ts"), "utf8");
   // opencode2 rejects a function default export with
@@ -69,7 +83,7 @@ test("install.sh copies one entry and the shared library", () => {
   try {
     run([], repo, configDir);
 
-    const entry = join(configDir, "plugin", "opencode-auto-compact.ts");
+    const entry = installedEntry(configDir);
     // The shared library must stay outside `plugin/` and `plugins/`: opencode2
     // loads every first-level directory under those paths as a plugin entry.
     const root = libRoot(configDir);
@@ -154,7 +168,7 @@ test("install.sh is idempotent and keeps timestamps when content is unchanged", 
     run([], repo, configDir);
     const libDir = installedLibDir(configDir);
     const files = [
-      join(configDir, "plugin", "opencode-auto-compact.ts"),
+      installedEntry(configDir),
       join(libDir, "index.js"),
       join(libDir, "index.mjs"),
       join(libDir, "package.json"),
@@ -180,7 +194,7 @@ test("install.sh treats a read-only config dir with current content as a no-op",
   try {
     run([], repo, configDir);
     const files = [
-      join(configDir, "plugin", "opencode-auto-compact.ts"),
+      installedEntry(configDir),
       join(installedLibDir(configDir), "index.js"),
       join(installedLibDir(configDir), "package.json"),
       join(libRoot(configDir), "build-id"),
@@ -265,11 +279,8 @@ test("install.sh still installs when its own ./log/ is not writable", () => {
     });
 
     assert.equal(result.status, 0, `install failed: ${result.stderr}`);
-    assert.ok(
-      existsSync(join(configDir, "plugin", "opencode-auto-compact.ts")),
-      "the entry must still be installed",
-    );
-    assert.match(result.stderr, /\[info\] installed .*opencode-auto-compact\.ts/);
+    assert.ok(installedEntries(configDir).length === 1, "the entry must still be installed");
+    assert.match(result.stderr, /\[info\] installed .*opencode-auto-compact-.*\.ts/);
     assert.deepEqual(
       readdirSync(join(repo, "log")),
       [],
@@ -295,7 +306,7 @@ test("install.sh removes every legacy scanned path", () => {
 
     // While these directories exist, opencode2 loads them as extra plugins.
     for (const path of legacyPaths) assert.equal(existsSync(path), false, `not removed: ${path}`);
-    assert.ok(existsSync(join(configDir, "plugin", "opencode-auto-compact.ts")));
+    assert.equal(installedEntries(configDir).length, 1);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -308,7 +319,7 @@ test("install.sh --uninstall removes every installed file", () => {
     const duplicate = join(configDir, "plugins", "opencode-auto-compact.ts");
     writeFileSync(duplicate, "export default {};\n");
     run(["--uninstall"], repo, configDir);
-    assert.equal(existsSync(join(configDir, "plugin", "opencode-auto-compact.ts")), false);
+    assert.equal(installedEntries(configDir).length, 0);
     assert.equal(existsSync(duplicate), false);
     assert.equal(existsSync(join(configDir, "opencode-auto-compact-lib")), false);
     assert.equal(existsSync(join(configDir, "plugin", "opencode-auto-compact")), false);
@@ -356,6 +367,80 @@ test("a new install is visible to a host process that already cached the old bui
     // The cached first module still answers with its own value: that is exactly
     // the stale state the entry now escapes by resolving a different URL.
     assert.equal((await import(firstEntry)).COMPACT_THRESHOLD_TOKENS, 150_000);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// Reopened issue: content-addressing the library was not enough. The entry is
+// an ES module too, so under a fixed name the host reload reused the cached
+// entry export and its body (reading build-id, importing lib-<id>) never ran
+// again. install.sh now names the entry `opencode-auto-compact-<build id>.ts`
+// and removes the previous name, so a rescan yields a new URL to load.
+test("a host reload resolves a new entry URL instead of the cached entry export", async () => {
+  const { root, repo, configDir } = sandbox();
+  try {
+    run([], repo, configDir);
+    const require = createRequire(import.meta.url);
+    const ts = require("typescript");
+    // The host loads the TypeScript entry directly; Node cannot, so the probe
+    // transpiles the installed file to a sibling `.mjs` with the same basename.
+    // The URL therefore changes exactly when the entry file name changes.
+    // Probes live outside `plugin/`: a sibling `.mjs` would match the
+    // single-entry scan (`<name>*`) and fail the next install. One level under
+    // the config dir still resolves `../opencode-auto-compact-lib` correctly.
+    const probeDir = join(configDir, "entry-probes");
+    mkdirSync(probeDir, { recursive: true });
+    const asModule = (entryTs) => {
+      const probe = join(probeDir, entryTs.split("/").pop().replace(/\.ts$/, ".mjs"));
+      writeFileSync(
+        probe,
+        ts.transpileModule(readFileSync(entryTs, "utf8"), {
+          compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+          fileName: "opencode-auto-compact.ts",
+        }).outputText,
+      );
+      return probe;
+    };
+
+    const firstEntry = installedEntry(configDir);
+    const firstLib = installedLibDir(configDir);
+    const firstProbe = asModule(firstEntry);
+    // The host imports the entry once and keeps that module instance for the
+    // life of the process, exactly as the reported host did.
+    const cachedEntry = await import(pathToFileURL(firstProbe).href);
+    const firstLibMod = await import(pathToFileURL(join(firstLib, "index.mjs")).href);
+    assert.equal(cachedEntry.default, firstLibMod.default);
+
+    const distConstants = join(repo, "dist", "constants.js");
+    const rebuilt = readFileSync(distConstants, "utf8").replace("150_000", "200_000");
+    assert.match(rebuilt, /200_000/, "test build must carry a different threshold");
+    writeFileSync(distConstants, rebuilt);
+    run([], repo, configDir);
+
+    const secondEntry = installedEntry(configDir);
+    assert.notEqual(secondEntry, firstEntry, "the entry file name must change with the build id");
+    assert.equal(existsSync(firstEntry), false, "the previous entry name must be removed");
+    assert.equal(installedEntries(configDir).length, 1);
+
+    // Same old URL after the install: still the cached export. That is the
+    // stale state the host used to be stuck in.
+    const staleEntry = await import(pathToFileURL(firstProbe).href);
+    assert.equal(staleEntry.default, firstLibMod.default);
+    assert.equal(
+      (await import(pathToFileURL(join(firstLib, "index.mjs")).href)).COMPACT_THRESHOLD_TOKENS,
+      150_000,
+    );
+
+    // The host rescans `plugin/`, imports the new name, and this time the entry
+    // body runs again against the live build.
+    const secondProbe = asModule(secondEntry);
+    const freshEntry = await import(pathToFileURL(secondProbe).href);
+    const secondLibMod = await import(
+      pathToFileURL(join(installedLibDir(configDir), "index.mjs")).href
+    );
+    assert.equal(freshEntry.default, secondLibMod.default);
+    assert.equal(secondLibMod.COMPACT_THRESHOLD_TOKENS, 200_000);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

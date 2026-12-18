@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import {
   chmodSync,
   cpSync,
-  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -60,8 +59,11 @@ test("post-merge hook logs the transcript and prints one status line", () => {
     assert.match(log, /\[info\] \[stage:install\] post-merge install begin/);
     assert.match(log, /\[pass\] \[stage:install\] post-merge install finished/);
     // install.sh's own transcript must land in the same file, not on screen.
-    assert.match(log, /\[info\] installed .*opencode-auto-compact\.ts/);
-    assert.ok(existsSync(join(configDir, "plugin", "opencode-auto-compact.ts")));
+    assert.match(log, /\[info\] installed .*opencode-auto-compact-.*\.ts/);
+    const entries = readdirSync(join(configDir, "plugin")).filter((name) =>
+      /^opencode-auto-compact-[0-9a-f]{32}\.ts$/.test(name),
+    );
+    assert.equal(entries.length, 1, "exactly one content-addressed entry must exist");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -84,10 +86,10 @@ test("post-merge hook still installs when its ./log/ is not writable", () => {
     assert.match(result.stderr, /\[pass\] \[stage:install\] post-merge install finished/);
     assert.doesNotMatch(`${result.stdout}${result.stderr}`, /Permission denied/);
     assert.deepEqual(logFiles(repo), [], "an unwritable log dir must not receive a log file");
-    assert.ok(
-      existsSync(join(configDir, "plugin", "opencode-auto-compact.ts")),
-      "the entry must still be installed",
+    const entries = readdirSync(join(configDir, "plugin")).filter((name) =>
+      /^opencode-auto-compact-[0-9a-f]{32}\.ts$/.test(name),
     );
+    assert.equal(entries.length, 1, "the entry must still be installed");
   } finally {
     chmodSync(join(repo, "log"), 0o700);
     rmSync(root, { recursive: true, force: true });

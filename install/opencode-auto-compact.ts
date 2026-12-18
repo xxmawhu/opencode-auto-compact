@@ -1,7 +1,9 @@
 // OpenCode v1 legacy local plugin entry. install.sh copies this file to
-// <config>/plugin/opencode-auto-compact.ts. The built library lives outside
-// both host scan directories, at <config>/opencode-auto-compact-lib/, so the
-// host never loads it as an extra plugin entry.
+// <config>/plugin/opencode-auto-compact-<build id>.ts. The build id in the file
+// name is what makes a host reload load this body again instead of the cached
+// export of the previous entry. The built library lives outside both host scan
+// directories, at <config>/opencode-auto-compact-lib/, so the host never loads
+// it as an extra plugin entry.
 //
 // Both host generations read the default export and nothing else:
 //
@@ -13,15 +15,21 @@
 // function. A function default export fails the v2 contract with
 // `SchemaError(Expected object at ["default"])`.
 //
-// Cache invalidation: the host re-evaluates this entry after an install while
-// the process keeps running, but every ES module stays cached by resolved URL.
-// A static import of the library would therefore keep the `constants.js`
-// module instance from the first load, so a new threshold on disk would never
-// take effect until the host restarted, and the activation line would still
-// report the old value. install.sh writes the library into a content-addressed
-// directory (`lib-<build id>/`) and records that id in `build-id`; this entry
-// resolves the id at load time, so a new install yields a new module URL graph
-// and the reload reads the installed constant.
+// Cache invalidation, two layers: the host re-evaluates the plugin after an
+// install while the process keeps running, but every ES module stays cached by
+// resolved URL — including this entry. install.sh therefore writes this file
+// under a content-addressed name (`opencode-auto-compact-<build id>.ts`) and
+// removes the older names, so the host resolves a new entry URL and runs this
+// body again. A fixed entry name would keep the previous entry export forever
+// (issue 62deadaa reopened `fixed -> open`).
+//
+// Inside the body, the library is content-addressed as well: a static import of
+// a fixed library path would keep the first `constants.js` module instance, so a
+// new threshold on disk would never take effect. install.sh writes the library
+// into `lib-<build id>/` and records that id in `build-id`; this entry resolves
+// the id at load time, so a new install yields a new module URL graph and the
+// reload reads the installed constant. The two ids equal because both derive
+// from the same built modules.
 //
 // Loading must never throw into the host: an unreadable or broken library
 // degrades to an inert plugin with the same shape, so the host still loads

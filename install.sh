@@ -5,9 +5,13 @@
 # installation and no edit of opencode.json.
 #
 # OpenCode plugin install contract (summary, see README "安装布局与验收"):
-#   - a single entry at <config>/plugin/opencode-auto-compact.ts: both host
-#     generations scan scattered files in `plugin/` and `plugins/`, so a second
-#     copy is loaded twice per host;
+#   - a single entry at <config>/plugin/opencode-auto-compact-<build id>.ts: both
+#     host generations scan scattered files in `plugin/` and `plugins/`, so a
+#     second copy is loaded twice per host;
+#   - the entry name carries the build id because the host caches ES modules by
+#     resolved URL for the life of the process. Replacing the file under a fixed
+#     name made a reload reuse the old entry module, so the entry never re-read
+#     the build marker (issue 62deadaa was reopened for this gap);
 #   - the shared library lives outside both scanned dirs, at
 #     <config>/opencode-auto-compact-lib/, so only the entry is discovered;
 #   - the runtime still claims activation once per process (globalThis guard),
@@ -43,6 +47,13 @@ LIB_DIR="${CONFIG_DIR}/${PLUGIN_NAME}-lib"
 # instance, so a new threshold on disk never took effect and the log said
 # nothing (issue 62deadaa). A new build id yields a new module URL graph, so the
 # reload reads the installed constant without a host restart.
+#
+# The entry name carries the same build id. The entry is an ES module too, so
+# under a fixed name the host reload reused the old entry export and its body
+# (reading `build-id`, importing `lib-<id>`) never ran again (issue 62deadaa
+# reopened `fixed -> open`). The live entry is
+# `plugin/opencode-auto-compact-<build id>.ts`; `remove_stale_entry_files` drops
+# every other name this installer wrote, so the scan dirs keep one entry.
 BUILD_ID_FILE="${LIB_DIR}/build-id"
 # Pre-migration locations removed on install:
 #   - plugin/<name>/       library inside the scanned v1 dir (loaded as a plugin)
@@ -57,13 +68,16 @@ LEGACY_PATHS=(
   "${V2_DIR}/${PLUGIN_NAME}.ts"
 )
 LEGACY_PARENTS=("${V1_DIR}" "${V1_DIR}" "${V2_DIR}" "${V2_DIR}")
-V1_ENTRY="${V1_DIR}/${PLUGIN_NAME}.ts"
+# The live entry path is assigned in install_plugin once the build id is known:
+# `plugin/<name>-<build id>.ts`. It starts empty so `remove_stale_entry_files`
+# can also serve `--uninstall`, which keeps no entry.
+V1_ENTRY=""
 V1_SOURCE="${SCRIPT_DIR}/install/${PLUGIN_NAME}.ts"
 DIST_DIR="${SCRIPT_DIR}/dist"
 LOG_DIR="${SCRIPT_DIR}/log"
 LOG_FILE="${LOG_DIR}/install.$(date +%Y%m%d).log"
 readonly PLUGIN_NAME SCRIPT_DIR CONFIG_DIR V1_DIR V2_DIR LIB_DIR
-readonly BUILD_ID_FILE LEGACY_PATHS LEGACY_PARENTS V1_ENTRY
+readonly BUILD_ID_FILE LEGACY_PATHS LEGACY_PARENTS
 readonly V1_SOURCE DIST_DIR LOG_DIR
 # Set by install_plugin once the deployed content is hashed.
 BUILD_ID=""
@@ -281,6 +295,32 @@ cleanup_legacy_paths() {
   done
 }
 
+# Remove entry files this installer wrote that are not the live one.
+#
+# The host caches ES modules by resolved URL, including the entry: a reload
+# after an install used to reuse the old entry export, so its body (reading
+# `build-id`, importing `lib-<id>`) never ran again and the new threshold stayed
+# invisible (issue 62deadaa reopened). The live entry therefore carries the
+# build id in its file name, which gives the host a new URL to load.
+#
+# Only names in this plugin's own family are deleted: `<name>.ts` from older
+# installs and `<name>-<32 hex>.ts` from content-addressed ones. Any other file
+# stays put and `verify_single_entry` still fails closed on it, so a user's own
+# plugin file is never removed silently.
+remove_stale_entry_files() {
+  local keep="$1" path name parent
+  for path in "${V1_DIR}/${PLUGIN_NAME}"*.ts "${V2_DIR}/${PLUGIN_NAME}"*.ts; do
+    [[ -e "${path}" || -L "${path}" ]] || continue
+    [[ -n "${keep}" && "${path}" == "${keep}" ]] && continue
+    name="$(basename -- "${path}")"
+    [[ "${name}" =~ ^${PLUGIN_NAME}(-[0-9a-f]{32})?\.ts$ ]] || continue
+    parent="$(dirname -- "${path}")"
+    assert_safe_path "${path}" "${parent}"
+    rm -f -- "${path}"
+    log info "removed stale entry ${path}"
+  done
+}
+
 # Record the live build id. Skipped when the marker already names this build,
 # so a repeated install keeps every timestamp (contract R6).
 write_build_id() {
@@ -360,6 +400,7 @@ install_plugin() {
   BUILD_ID="$(compute_build_id)"
   [[ -n "${BUILD_ID}" ]] || die "failed to compute build id from ${DIST_DIR}"
   LIB_BUILD="${LIB_DIR}/lib-${BUILD_ID}"
+  V1_ENTRY="${V1_DIR}/${PLUGIN_NAME}-${BUILD_ID}.ts"
 
   # The config dir can belong to another account (platform-owned install area).
   # Writing is then impossible, so the run is either a verified no-op or a hard
@@ -447,9 +488,13 @@ EOF
 
   # Drop pre-migration paths: directories are loaded as extra plugins and the
   # old `plugins/<name>.ts` duplicate is evaluated a second time by both hosts.
-  # Removal happens after the canonical entry is in place so a failure leaves a
-  # loadable plugin, not a dangling import.
+  # Removal happens after the content-addressed entry is in place so a failure
+  # leaves a loadable plugin, not a dangling import.
   cleanup_legacy_paths
+  # Older entry file names must go for the same reason: a second entry is
+  # loaded twice, and the previous name would keep a reload bound to the cached
+  # module export. The live entry (new name) is written first.
+  remove_stale_entry_files "${V1_ENTRY}"
 
   verify_single_entry
   verify_installed_permissions
@@ -494,13 +539,13 @@ contains_plugin_name() {
 
 uninstall_plugin() {
   assert_safe_path "${LIB_DIR}" "${CONFIG_DIR}"
-  assert_safe_path "${V1_ENTRY}" "${V1_DIR}"
 
   rm -rf -- "${LIB_DIR}"
-  rm -f -- "${V1_ENTRY}"
+  # Every entry name this installer wrote goes, so no stale module keeps loading.
+  remove_stale_entry_files ""
   cleanup_legacy_paths
 
-  log info "removed ${V1_ENTRY}"
+  log info "removed installed entries under ${V1_DIR} and ${V2_DIR}"
   log info "removed ${LIB_DIR}/"
   log info "restart OpenCode to unload the plugin"
 }
