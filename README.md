@@ -28,10 +28,12 @@
 安装方式是把插件文件复制到 OpenCode 配置目录。
 
 ```sh
-git clone git@github.com:xxmawhu/opencode-auto-compact.git
+git clone https://github.com/xxmawhu/opencode-auto-compact.git
 cd opencode-auto-compact
 bash install.sh
 ```
+
+克隆使用 HTTPS，匿名只读，不需要 GitHub 账号、SSH 密钥或仓库访问权限。
 
 默认目标目录是 `${XDG_CONFIG_HOME:-$HOME/.config}/opencode`。需要换目录时设置 `OPENCODE_CONFIG_DIR`：
 
