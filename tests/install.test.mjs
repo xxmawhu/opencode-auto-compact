@@ -17,6 +17,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { join, resolve } from "node:path";
 import test from "node:test";
 
+import { COMPACT_THRESHOLD_TOKENS } from "../dist/constants.js";
+
 const ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const INSTALLER = join(ROOT, "install.sh");
 
@@ -33,6 +35,19 @@ function sandbox() {
   cpSync(join(ROOT, "install"), join(repo, "install"), { recursive: true });
   cpSync(join(ROOT, "dist"), join(repo, "dist"), { recursive: true });
   return { root, repo, configDir };
+}
+
+// Rewrites the staged build's fixed threshold so a reinstall produces a new
+// build id. Derived from the live constant so the test keeps working when the
+// product threshold changes.
+function rewriteThreshold(repo) {
+  const filename = join(repo, "dist", "constants.js");
+  const literal = COMPACT_THRESHOLD_TOKENS.toLocaleString("en-US").replaceAll(",", "_");
+  const text = readFileSync(filename, "utf8");
+  assert.ok(text.includes(`= ${literal};`), "dist must carry the fixed threshold");
+  const rebuilt = text.replace(`= ${literal};`, "= 200_000;");
+  assert.match(rebuilt, /200_000/, "test build must carry a different threshold");
+  writeFileSync(filename, rebuilt);
 }
 
 function run(args, repo, configDir) {
@@ -344,14 +359,11 @@ test("a new install is visible to a host process that already cached the old bui
     // Three activations of the live build must report one stable value.
     for (let round = 0; round < 3; round += 1) {
       const mod = await import(firstEntry);
-      assert.equal(mod.COMPACT_THRESHOLD_TOKENS, 150_000, `round ${round}`);
+      assert.equal(mod.COMPACT_THRESHOLD_TOKENS, COMPACT_THRESHOLD_TOKENS, `round ${round}`);
     }
 
     // Deploy a build whose fixed threshold differs, as a real install would.
-    const distConstants = join(repo, "dist", "constants.js");
-    const rebuilt = readFileSync(distConstants, "utf8").replace("150_000", "200_000");
-    assert.match(rebuilt, /200_000/, "test build must carry a different threshold");
-    writeFileSync(distConstants, rebuilt);
+    rewriteThreshold(repo);
     run([], repo, configDir);
 
     const secondId = installedBuildId(configDir);
@@ -366,7 +378,7 @@ test("a new install is visible to a host process that already cached the old bui
     assert.equal(secondMod.COMPACT_THRESHOLD_TOKENS, 200_000);
     // The cached first module still answers with its own value: that is exactly
     // the stale state the entry now escapes by resolving a different URL.
-    assert.equal((await import(firstEntry)).COMPACT_THRESHOLD_TOKENS, 150_000);
+    assert.equal((await import(firstEntry)).COMPACT_THRESHOLD_TOKENS, COMPACT_THRESHOLD_TOKENS);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -412,10 +424,7 @@ test("a host reload resolves a new entry URL instead of the cached entry export"
     const firstLibMod = await import(pathToFileURL(join(firstLib, "index.mjs")).href);
     assert.equal(cachedEntry.default, firstLibMod.default);
 
-    const distConstants = join(repo, "dist", "constants.js");
-    const rebuilt = readFileSync(distConstants, "utf8").replace("150_000", "200_000");
-    assert.match(rebuilt, /200_000/, "test build must carry a different threshold");
-    writeFileSync(distConstants, rebuilt);
+    rewriteThreshold(repo);
     run([], repo, configDir);
 
     const secondEntry = installedEntry(configDir);
@@ -429,7 +438,7 @@ test("a host reload resolves a new entry URL instead of the cached entry export"
     assert.equal(staleEntry.default, firstLibMod.default);
     assert.equal(
       (await import(pathToFileURL(join(firstLib, "index.mjs")).href)).COMPACT_THRESHOLD_TOKENS,
-      150_000,
+      COMPACT_THRESHOLD_TOKENS,
     );
 
     // The host rescans `plugin/`, imports the new name, and this time the entry

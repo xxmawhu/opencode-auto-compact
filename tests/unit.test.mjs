@@ -77,28 +77,28 @@ test("a finished execution counts as idle on hosts that publish no session.idle"
   }
 });
 
-test("threshold is the fixed 150000 tokens", () => {
-  assert.equal(COMPACT_THRESHOLD_TOKENS, 150_000);
+test("threshold is the fixed 40000 tokens", () => {
+  assert.equal(COMPACT_THRESHOLD_TOKENS, 40_000);
 });
 
-test("exactly 150000 tokens does not compact, 150001 compacts", async () => {
-  // The threshold must stay below the host's native auto-compaction trigger
-  // (~168k on opencode 2.6.0); 200k left the plugin unreachable. See
-  // src/constants.ts for the measured evidence behind the value.
-  const atThreshold = createHarness({ snapshot: snapshot(150_000) });
+test("exactly 40000 tokens does not compact, 40001 compacts", async () => {
+  // The threshold is a fixed product constant far below the host's native
+  // trigger (~169k on opencode 2.6.0). See src/constants.ts for the measured
+  // evidence and docs/cost-analysis.md for the selection rationale.
+  const atThreshold = createHarness({ snapshot: snapshot(40_000) });
   await atThreshold.runtime.onEvent(idleEvent());
   assert.equal(atThreshold.compactCalls.length, 0);
 
-  const aboveThreshold = createHarness({ snapshot: snapshot(150_001) });
+  const aboveThreshold = createHarness({ snapshot: snapshot(40_001) });
   await aboveThreshold.runtime.onEvent(idleEvent());
   assert.equal(aboveThreshold.compactCalls.length, 1);
-  assert.deepEqual(aboveThreshold.compactCalls[0].snap, snapshot(150_001));
+  assert.deepEqual(aboveThreshold.compactCalls[0].snap, snapshot(40_001));
 });
 
 test("the threshold cannot be changed through the environment", async () => {
   process.env.OPENCODE_AUTO_COMPACT_THRESHOLD = "1";
   try {
-    const harness = createHarness({ snapshot: snapshot(149_999) });
+    const harness = createHarness({ snapshot: snapshot(39_999) });
     await harness.runtime.onEvent(idleEvent());
     assert.equal(harness.compactCalls.length, 0);
   } finally {
@@ -183,12 +183,12 @@ test("assistant prompt size is input plus cache read (v1 message shape)", () => 
       role: "assistant",
       providerID: "p",
       modelID: "m",
-      tokens: { input: 150_000, output: 9_999, cache: { read: 60_000 } },
+      tokens: { input: 140_000, output: 9_999, cache: { read: 60_000 } },
     },
   };
-  assert.equal(readMessageTokens(entry), 210_000);
+  assert.equal(readMessageTokens(entry), 200_000);
   assert.deepEqual(selectLatestSnapshot([entry]), {
-    effectiveTokens: 210_000,
+    effectiveTokens: 200_000,
     providerID: "p",
     modelID: "m",
   });
@@ -384,6 +384,11 @@ async function until(predicate, label) {
 }
 
 function v2Context({ tokens, events, logs }) {
+  // Split the requested prompt size into cached and uncached parts. The cached
+  // share is capped so a sub-50k snapshot stays representable (a negative
+  // uncached count would be clamped to zero and inflate the total).
+  const cached = Math.min(50_000, tokens);
+  const uncached = tokens - cached;
   const contextCalls = [];
   const compactCalls = [];
   const subscribeCalls = [];
@@ -404,9 +409,9 @@ function v2Context({ tokens, events, logs }) {
             type: "assistant",
             model: { id: "deepseek-v4.1-flash", providerID: "bailian-token-plan" },
             tokens: {
-              input: tokens - 50_000,
+              input: uncached,
               output: 10,
-              cache: { read: 50_000, write: 0 },
+              cache: { read: cached, write: 0 },
             },
           },
         ];
@@ -461,7 +466,7 @@ test("v2 compacts a finished turn through session.context and session.compact", 
 test("v2 leaves an idle session under the fixed threshold alone", async () => {
   const events = createEventStream();
   const logs = [];
-  const { ctx, contextCalls, compactCalls } = v2Context({ tokens: 149_990, events, logs });
+  const { ctx, contextCalls, compactCalls } = v2Context({ tokens: 39_990, events, logs });
 
   const cleanup = await hybrid.setup(ctx);
   events.push({ type: "session.idle", data: { sessionID: "ses_v2" } });

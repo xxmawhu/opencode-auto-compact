@@ -31,6 +31,7 @@ COMPACT_TO_20K = 20_000
 THRESHOLD_STEP = 20_000
 THRESHOLD_MIN = 40_000
 THRESHOLD_MAX = 1_000_000
+SELECTED_THRESHOLD = THRESHOLD_MIN  # the product threshold is the grid floor
 COLORS = ("#1f4e79", "#c00000")
 
 
@@ -82,6 +83,15 @@ def draw(curves: dict[str, list[tuple[int, float]]], baseline: float, numbers: d
         )
 
     ax.axhline(baseline, color="#666666", linestyle="--", linewidth=2, label="no compaction")
+    selected = dict(curves[list(curves)[0]]).get(SELECTED_THRESHOLD)
+    if selected is not None:
+        ax.axvline(
+            SELECTED_THRESHOLD / 1000,
+            color="#2e7d32",
+            linestyle=":",
+            linewidth=2,
+            label=f"selected {SELECTED_THRESHOLD // 1000}K (${selected:.2f})",
+        )
     ax.set_title(
         f"DeepSeek Flash task cost vs compaction threshold "
         f"({numbers['requests_to_1m']} requests, one task)",
@@ -132,7 +142,11 @@ def main() -> None:
 
     numbers = {"requests_to_1m": requests_to_1m, "peak_request_share": peak_share}
     draw(curves, baseline, numbers)
-    print(f"requests_to_1m={requests_to_1m} baseline_usd={baseline:.4f} chart={CHART}")
+    selected = simulate(requests_to_1m, start, growth, SELECTED_THRESHOLD, COMPACT_TO_20K, price)
+    print(
+        f"requests_to_1m={requests_to_1m} baseline_usd={baseline:.4f} "
+        f"selected={SELECTED_THRESHOLD // 1000}K selected_usd={selected:.4f} chart={CHART}"
+    )
 
 
 if __name__ == "__main__":
