@@ -19,38 +19,38 @@ LOG_FILE="${LOG_DIR}/post-merge-hook.$(date +%Y%m%d).log"
 readonly SCRIPT_DIR LOG_DIR
 
 if ! mkdir -p -- "${LOG_DIR}" 2>/dev/null || [[ ! -w "${LOG_DIR}" ]]; then
-	LOG_FILE=""
+  LOG_FILE=""
 fi
 
 log() {
-	local level="$1"
-	shift
-	local line
-	line="[$(date '+%Y-%m-%d %H:%M:%S')] [${level}] [stage:install] $*"
-	if [[ -n "${LOG_FILE}" ]] && printf '%s\n' "${line}" >>"${LOG_FILE}" 2>/dev/null; then
-		return
-	fi
-	# Drop the unusable log target so every later line takes the stderr path.
-	LOG_FILE=""
-	printf '%s\n' "${line}" >&2
+  local level="$1"
+  shift
+  local line
+  line="[$(date '+%Y-%m-%d %H:%M:%S')] [${level}] [stage:install] $*"
+  if [[ -n "${LOG_FILE}" ]] && printf '%s\n' "${line}" >>"${LOG_FILE}" 2>/dev/null; then
+    return
+  fi
+  # Drop the unusable log target so every later line takes the stderr path.
+  LOG_FILE=""
+  printf '%s\n' "${line}" >&2
 }
 
 fail() {
-	log fail "$*"
-	if [[ -n "${LOG_FILE}" ]]; then
-		printf '❌ post-merge install（详见 log/%s）\n' "$(basename -- "${LOG_FILE}")"
-	else
-		printf '❌ post-merge install（日志不可写，已降级 stderr）\n' >&2
-	fi
-	exit 1
+  log fail "$*"
+  if [[ -n "${LOG_FILE}" ]]; then
+    printf '❌ post-merge install（详见 log/%s）\n' "$(basename -- "${LOG_FILE}")"
+  else
+    printf '❌ post-merge install（日志不可写，已降级 stderr）\n' >&2
+  fi
+  exit 1
 }
 
 run_install() {
-	if [[ -n "${LOG_FILE}" ]]; then
-		bash "${SCRIPT_DIR}/install.sh" >>"${LOG_FILE}" 2>&1
-	else
-		bash "${SCRIPT_DIR}/install.sh" >&2
-	fi
+  if [[ -n "${LOG_FILE}" ]]; then
+    bash "${SCRIPT_DIR}/install.sh" >>"${LOG_FILE}" 2>&1
+  else
+    bash "${SCRIPT_DIR}/install.sh" >&2
+  fi
 }
 
 log info "post-merge install begin"
@@ -58,12 +58,12 @@ log info "post-merge install begin"
 # The status line reports the outcome of install.sh only; the log target never
 # decides the exit code.
 if ! run_install; then
-	fail "install.sh failed"
+  fail "install.sh failed"
 fi
 
 log pass "post-merge install finished"
 if [[ -n "${LOG_FILE}" ]]; then
-	printf '✅ post-merge install\n'
+  printf '✅ post-merge install\n'
 else
-	printf '✅ post-merge install（日志已降级 stderr）\n'
+  printf '✅ post-merge install（日志已降级 stderr）\n'
 fi

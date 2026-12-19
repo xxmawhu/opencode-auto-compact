@@ -7,27 +7,20 @@ export const PLUGIN_ID = "opencode-auto-compact";
  * constant. It is never read from plugin options, environment variables or a
  * config file, so no caller can change when compaction happens.
  *
- * Why 40k: the host compacts natively at roughly 165k-172k prompt tokens on
- * opencode 2.6.0 (82 of 93 host compactions across 134 local session
- * databases, 2026-11-19..12-17, fell in the 160k-170k bucket). 40k sits about
- * 125k below that observed trigger, so the plugin compacts first; the host
- * boundary would win only if a future build lowered its trigger below 40k.
+ * Why 200k: the product requires long contexts; 40k was rejected as too short
+ * to be a useful working window. The published cost study
+ * (`docs/cost-analysis.md`) walks the prompt trajectory to 1.0M tokens:
+ * 200k costs $0.001550 per request ($1.5202 per 981-request task), against
+ * $0.001009 at 100k, $0.005317 at 900k and $6.2559 with no compaction. A
+ * longer window is paid for with a longer prompt on every request.
  *
- * Cost evidence: the published cost study (`docs/cost-analysis.md`) walks the
- * prompt trajectory to 1.0M tokens. 40k is the cheapest point of the measured
- * threshold grid: $0.3654 per 1.0M-token task versus $0.4864 at 60k, $1.0148
- * at 150k and $6.2559 with no compaction. Replaying the 119 real tasks from
- * the same session databases gives $4.60 in total at 40k versus $13.12 at
- * 150k (-65%) and $85.64 with no compaction (-94.6%).
- *
- * Why not lower: 40k is 1.49x the measured median first prompt (26,876
- * tokens) and 2x the 20k post-compaction target, so the opening turn is never
- * compacted immediately and each compaction still leaves 20k of headroom.
- * The price is frequency: every one of the 119 replay tasks compacts at least
- * once at 40k (median 5 compactions, max 152), against a median of 0 at 150k.
- * Lower thresholds shrink that window further and raise the frequency.
+ * Host timing: the host compacts natively at roughly 169k prompt tokens on
+ * opencode 2.6.0 (measured across local session databases). A 200k threshold
+ * sits above that point, so the host normally compacts first on the next
+ * request and the plugin only compacts an idle session that already exceeds
+ * 200k.
  */
-export const COMPACT_THRESHOLD_TOKENS = 40_000;
+export const COMPACT_THRESHOLD_TOKENS = 200_000;
 /** Merge window for the turn-end signals that report the same idle transition. */
 export const IDLE_DEBOUNCE_MS = 2_000;
 /** Minimum gap between two compaction attempts for the same session. */

@@ -77,28 +77,27 @@ test("a finished execution counts as idle on hosts that publish no session.idle"
   }
 });
 
-test("threshold is the fixed 40000 tokens", () => {
-  assert.equal(COMPACT_THRESHOLD_TOKENS, 40_000);
+test("threshold is the fixed 200000 tokens", () => {
+  assert.equal(COMPACT_THRESHOLD_TOKENS, 200_000);
 });
 
-test("exactly 40000 tokens does not compact, 40001 compacts", async () => {
-  // The threshold is a fixed product constant far below the host's native
-  // trigger (~169k on opencode 2.6.0). See src/constants.ts for the measured
-  // evidence and docs/cost-analysis.md for the selection rationale.
-  const atThreshold = createHarness({ snapshot: snapshot(40_000) });
+test("exactly 200000 tokens does not compact, 200001 compacts", async () => {
+  // The threshold is a fixed product constant. See src/constants.ts for the
+  // measured cost evidence and the host timing note.
+  const atThreshold = createHarness({ snapshot: snapshot(200_000) });
   await atThreshold.runtime.onEvent(idleEvent());
   assert.equal(atThreshold.compactCalls.length, 0);
 
-  const aboveThreshold = createHarness({ snapshot: snapshot(40_001) });
+  const aboveThreshold = createHarness({ snapshot: snapshot(200_001) });
   await aboveThreshold.runtime.onEvent(idleEvent());
   assert.equal(aboveThreshold.compactCalls.length, 1);
-  assert.deepEqual(aboveThreshold.compactCalls[0].snap, snapshot(40_001));
+  assert.deepEqual(aboveThreshold.compactCalls[0].snap, snapshot(200_001));
 });
 
 test("the threshold cannot be changed through the environment", async () => {
   process.env.OPENCODE_AUTO_COMPACT_THRESHOLD = "1";
   try {
-    const harness = createHarness({ snapshot: snapshot(39_999) });
+    const harness = createHarness({ snapshot: snapshot(199_999) });
     await harness.runtime.onEvent(idleEvent());
     assert.equal(harness.compactCalls.length, 0);
   } finally {

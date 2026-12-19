@@ -1,7 +1,7 @@
 {
   "name": "opencode-auto-compact",
   "version": "0.1.0",
-  "description": "OpenCode plugin (v1 + v2): compact an idle session once its context exceeds a fixed 40000-token threshold.",
+  "description": "OpenCode plugin (v1 + v2): compact an idle session once its context exceeds a fixed 200000-token threshold.",
   "type": "module",
   "license": "MIT",
   "keywords": [

@@ -38,15 +38,22 @@ function sandbox() {
 }
 
 // Rewrites the staged build's fixed threshold so a reinstall produces a new
-// build id. Derived from the live constant so the test keeps working when the
-// product threshold changes.
+// build id. Both the old and the new literal derive from the live constant, so
+// the test keeps working when the product threshold changes.
+const ALTERNATE_THRESHOLD = COMPACT_THRESHOLD_TOKENS + 1_000;
+
+function thresholdLiteral(value) {
+  return value.toLocaleString("en-US").replaceAll(",", "_");
+}
+
 function rewriteThreshold(repo) {
   const filename = join(repo, "dist", "constants.js");
-  const literal = COMPACT_THRESHOLD_TOKENS.toLocaleString("en-US").replaceAll(",", "_");
+  const literal = thresholdLiteral(COMPACT_THRESHOLD_TOKENS);
+  const alternate = thresholdLiteral(ALTERNATE_THRESHOLD);
   const text = readFileSync(filename, "utf8");
   assert.ok(text.includes(`= ${literal};`), "dist must carry the fixed threshold");
-  const rebuilt = text.replace(`= ${literal};`, "= 200_000;");
-  assert.match(rebuilt, /200_000/, "test build must carry a different threshold");
+  const rebuilt = text.replace(`= ${literal};`, `= ${alternate};`);
+  assert.ok(rebuilt.includes(`= ${alternate};`), "test build must carry a different threshold");
   writeFileSync(filename, rebuilt);
 }
 
@@ -375,7 +382,7 @@ test("a new install is visible to a host process that already cached the old bui
     const secondMod = await import(
       pathToFileURL(join(installedLibDir(configDir), "index.mjs")).href
     );
-    assert.equal(secondMod.COMPACT_THRESHOLD_TOKENS, 200_000);
+    assert.equal(secondMod.COMPACT_THRESHOLD_TOKENS, ALTERNATE_THRESHOLD);
     // The cached first module still answers with its own value: that is exactly
     // the stale state the entry now escapes by resolving a different URL.
     assert.equal((await import(firstEntry)).COMPACT_THRESHOLD_TOKENS, COMPACT_THRESHOLD_TOKENS);
@@ -449,7 +456,7 @@ test("a host reload resolves a new entry URL instead of the cached entry export"
       pathToFileURL(join(installedLibDir(configDir), "index.mjs")).href
     );
     assert.equal(freshEntry.default, secondLibMod.default);
-    assert.equal(secondLibMod.COMPACT_THRESHOLD_TOKENS, 200_000);
+    assert.equal(secondLibMod.COMPACT_THRESHOLD_TOKENS, ALTERNATE_THRESHOLD);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
