@@ -10,7 +10,7 @@ DEPENDENCIES:
   loguru; sibling module study.py.
 """
 
-from study import main
+from study import run
 
 if __name__ == "__main__":
-    main()
+    run()

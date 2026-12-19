@@ -59,7 +59,33 @@ LOG_DIR = ROOT / "log"
 
 
 def build_payload(sessions: list[dict]) -> dict:
-    """Aggregate read steps into the calibration document."""
+    """Aggregate read steps into the calibration document.
+
+    ALGORITHM:
+        Split every session at its compaction events into segments, then report
+        three families of numbers:
+        1. Growth: the distribution of consecutive-prompt increments, the
+           per-segment linear fit (R² and slope) and a decile profile that shows
+           whether the step shrinks as a segment ages. A constant-growth
+           prediction is replayed against the measured prompt totals, so the
+           error of the model input is a number rather than a claim.
+        2. Cache: token-weighted hit shares by request age inside a segment,
+           by prompt size once warm, by idle gap before the request, and for
+           the portfolio as a whole.
+        3. Source: how many databases, sessions, segments and requests the
+           numbers rest on, which bounds every conclusion drawn from them.
+
+    RATIONALE:
+        The document is one JSON tree because the cost model consumes all of
+        it together; splitting it would let the model read a stale table.
+
+    EDGE CASES:
+        A segment always has at least two requests (segments_of filters), so a
+        decile position always indexes a non-empty delta list. The daily mean
+        needs at least two days to carry a standard deviation; fewer days means
+        the scan is looking at far too little data, so it should fail rather
+        than report a narrow table.
+    """
     segments, origins = segments_of(sessions)
     requests = []
     for segment in segments:
@@ -94,7 +120,7 @@ def build_payload(sessions: list[dict]) -> dict:
         prompts = [step["prompt"] for step in segment]
         deltas = [after - before for before, after in zip(prompts, prompts[1:])]
         for index, delta in enumerate(deltas):
-            position_buckets[min(9, int(index * 10 / len(deltas)))].append(delta)
+            position_buckets[int(index * 10 / len(deltas))].append(delta)
 
     daily: dict[dt.date, list[int]] = defaultdict(list)
     for segment in segments:
@@ -105,6 +131,11 @@ def build_payload(sessions: list[dict]) -> dict:
             daily[
                 dt.datetime.fromtimestamp(step["time"] / 1000, dt.timezone.utc).date()
             ].append(delta)
+    # Reporting floor, not a data filter: the daily figure is used only as a
+    # stability statement about the growth step, and a mean over a handful of
+    # increments measures the day's request scheduling rather than growth.
+    # Days below the floor are left out of that one metric only; all increments
+    # still enter the growth distribution above.
     daily_means = [
         statistics.fmean(values) for values in daily.values() if len(values) >= 20
     ]
@@ -184,13 +215,12 @@ def build_payload(sessions: list[dict]) -> dict:
 
 
 @logger.catch(reraise=True)
-def main() -> None:
+def run() -> None:
     """Scan session databases and write the calibration file."""
     LOG_DIR.mkdir(exist_ok=True)
     logger.add(
         str(LOG_DIR / "cost-measure.{time:YYYYMMDDTHH}.log"),
         rotation="1 hour",
-        enqueue=True,
     )
 
     sessions = []
@@ -199,7 +229,3 @@ def main() -> None:
     payload = build_payload(sessions)
     write_json(OUT, payload)
     logger.info("wrote {}", OUT)
-
-
-if __name__ == "__main__":
-    main()

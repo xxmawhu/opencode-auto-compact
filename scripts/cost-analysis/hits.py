@@ -36,7 +36,7 @@ class HitModel:
     """
 
     age: dict[str, list[float]]
-    steady: dict[str, list[tuple[int, int, float]]]
+    steady: dict[str, list[tuple[float, float, float]]]
 
 
 def parse_bucket(label: str) -> tuple[float, float]:
@@ -59,7 +59,7 @@ def load_hit_model(measurements: dict) -> HitModel:
             for request_age in range(int(low), upper + 1):
                 values[request_age] = row["hit_share"]
         age[origin] = values
-    steady: dict[str, list[tuple[int, int, float]]] = {}
+    steady: dict[str, list[tuple[float, float, float]]] = {}
     for origin, rows in cache["steady_by_prompt"].items():
         steady[origin] = [
             (*parse_bucket(row["prompt"]), row["hit_share"]) for row in rows
@@ -93,10 +93,14 @@ def hit_share(prompt: float, age: int, origin: str, model: HitModel) -> float:
     Returns:
         Share of the prompt billed at the cache-hit price.
     """
+    if age < 1:
+        raise ValueError(f"request age starts at 1, got {age}")
     table = model.age[origin]
     if age <= MAX_AGE:
         return table[age]
     for low, high, share in model.steady[origin]:
         if low <= prompt < high:
             return share
-    return model.steady[origin][-1][2]
+    raise ValueError(
+        f"no measured hit bucket covers prompt {prompt} for origin {origin}"
+    )

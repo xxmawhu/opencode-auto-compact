@@ -10,7 +10,7 @@ DEPENDENCIES:
   loguru; sibling module scan.py.
 """
 
-from scan import main
+from scan import run
 
 if __name__ == "__main__":
-    main()
+    run()

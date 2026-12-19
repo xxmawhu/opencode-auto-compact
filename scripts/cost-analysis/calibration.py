@@ -1,5 +1,11 @@
 """Aggregate the measured growth and cache-reuse tables.
 
+DESIGN BACKGROUND:
+  The cost study consumes hit shares as a lookup: which share applies to a
+  request depends on where the request sits inside a segment and how large the
+  prompt has grown. One aggregate number would hide the post-reset penalty that
+  dominates a frequently compacted run.
+
 DESIGN RATIONALE:
   Buckets are the levels a real trajectory crosses, so every bucket has a
   reporting purpose: prompt buckets follow the trajectory from the first
@@ -11,16 +17,20 @@ DESIGN RATIONALE:
   averages of per-request ratios, because the billed cost is proportional to
   tokens.
 
+EVIDENCE:
+  Inputs are the request records read by session_db.py; outputs are the
+  ``cache`` tables of docs/cost-analysis/measurements.json.
+
 DEPENDENCIES:
-  Python standard library only; sibling module samples.py.
+  Python standard library only; sibling modules samples.py and jsonio.py.
 """
 
-import json
 import math
 import os
 from collections import defaultdict
 from pathlib import Path
 
+from jsonio import dumps
 from samples import stats
 
 # Prompt buckets are the levels a real trajectory crosses: a first request
@@ -194,7 +204,12 @@ def hit_by_gap(requests: list[dict]) -> list[dict]:
 
 
 def write_json(path: Path, payload: dict) -> None:
-    """Atomically replace ``path`` with the JSON form of ``payload``."""
+    """Atomically replace ``path`` with the Prettier-layout JSON of ``payload``.
+
+    The temporary file sits next to the target so ``os.replace`` stays atomic
+    on the same filesystem; the layout comes from jsonio.py so a regenerated
+    artefact diffs cleanly against the committed one.
+    """
     tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(payload, indent=2) + "\n")
+    tmp.write_text(dumps(payload))
     os.replace(tmp, path)

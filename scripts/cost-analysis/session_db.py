@@ -61,7 +61,7 @@ def read_steps(path: str) -> list[dict]:
 
     rows = [row for row in rows if row[2] is None or row[2] < CUTOFF_MS]
     sessions: list[dict] = []
-    current = None
+    current: dict | None = None
     for session_id, _seq, created, kind, data in rows:
         if current is None or current["session_id"] != session_id:
             current = {"session_id": session_id, "steps": []}

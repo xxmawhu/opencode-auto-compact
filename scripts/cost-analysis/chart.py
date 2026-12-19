@@ -1,11 +1,18 @@
 """Single-line chart of average cost per request against the threshold.
 
+DESIGN BACKGROUND:
+  The reader has to pick one compaction threshold. The figure shows the full
+  price of that choice across the grid, not a single recommended value.
+
 DESIGN RATIONALE:
   The decision is one threshold, so the figure is one line over the fixed
   100k..900k grid rather than a family of scenario series. The product value is
   one point on that line, so it is annotated instead of drawn as a second
   series. White background, PNG output and English labels match the public
   README rendering.
+
+  The PNG is written to a sibling temporary file and moved into place, so a
+  reader or a watcher never sees a half-written image.
 
 EVIDENCE:
   The y values are produced by trajectory.per_request_point from measured
@@ -15,6 +22,7 @@ DEPENDENCIES:
   matplotlib with the Agg backend; sibling module trajectory.py.
 """
 
+import os
 from pathlib import Path
 
 import matplotlib
@@ -84,5 +92,7 @@ def draw_cost(points: list[CostPoint], chart: Path) -> None:
     ax.set_ylim(0, max(totals) * 1.15)
 
     fig.tight_layout()
-    fig.savefig(chart, dpi=200, facecolor="white", transparent=False)
+    tmp = chart.with_name(chart.name + ".tmp")
+    fig.savefig(tmp, format="png", dpi=200, facecolor="white", transparent=False)
     plt.close(fig)
+    os.replace(tmp, chart)

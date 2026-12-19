@@ -31,7 +31,6 @@ DEPENDENCIES:
 import json
 import math
 import os
-import re
 from dataclasses import asdict
 from pathlib import Path
 
@@ -39,6 +38,7 @@ from loguru import logger
 
 from chart import draw_cost
 from hits import flat_hit_model, load_hit_model
+from jsonio import dumps as json_text
 from pricing import blended_price
 from trajectory import (
     COMPACTION_HIT_COLD,
@@ -61,29 +61,26 @@ LOG_DIR = ROOT / "log"
 SUMMARY_TOKENS = 2_000  # ~7,716 characters observed for a compaction summary
 SUMMARY_TOKENS_SENSITIVITY = 8_000
 
-EXPONENT_LEADING_ZERO = re.compile(r"e([+-])0+(\d+)")
-
 
 def write_json(path: Path, payload: dict) -> None:
-    """Atomically replace ``path`` with the JSON form of ``payload``.
+    """Atomically replace ``path`` with the Prettier-layout JSON of ``payload``.
 
-    Exponents are normalised (``e-05`` to ``e-5``) so the committed file also
-    passes the repository's Prettier check without a second formatting pass.
+    The layout and the exponent form come from jsonio.py, so the artefact this
+    writes is the exact file the repository commits; the temporary file is a
+    sibling of the target, which keeps ``os.replace`` atomic.
     """
-    text = EXPONENT_LEADING_ZERO.sub(r"e\1\2", json.dumps(payload, indent=2))
     tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(text + "\n")
+    tmp.write_text(json_text(payload))
     os.replace(tmp, path)
 
 
 @logger.catch(reraise=True)
-def main() -> None:
+def run() -> None:
     """Regenerate the chart and the per-request summary from measurements."""
     LOG_DIR.mkdir(exist_ok=True)
     logger.add(
         str(LOG_DIR / "cost-analysis.{time:YYYYMMDDTHH}.log"),
         rotation="1 hour",
-        enqueue=True,
     )
 
     summary = json.loads(SUMMARY.read_text())
@@ -240,7 +237,3 @@ def main() -> None:
         no_compaction / REQUESTS,
         CHART,
     )
-
-
-if __name__ == "__main__":
-    main()

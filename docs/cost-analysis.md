@@ -284,4 +284,4 @@ python3 scripts/cost-analysis/measure.py
 python3 scripts/cost-analysis/model.py
 ```
 
-`measure.py` 重扫会话库并写 `docs/cost-analysis/measurements.json`；`model.py` 读取该文件与 `summary.json`，输出依赖图与 `per-request.json`。
+`measure.py` 重扫会话库并写 `docs/cost-analysis/measurements.json`；`model.py` 读取该文件与 `summary.json`，输出依赖图与 `per-request.json`。两个 JSON 由 `jsonio.py` 按仓库 Prettier 版式直接写出，重跑后与提交版零差异，无需额外格式化。

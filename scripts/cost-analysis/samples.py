@@ -1,5 +1,11 @@
 """Sample statistics used by the calibration scan.
 
+DESIGN BACKGROUND:
+  Growth per request is the single input that decides how quickly a
+  conversation reaches a compaction threshold. It is read off the measured
+  increments between consecutive prompts, so the scan needs a summary that
+  stays honest about small samples.
+
 DESIGN RATIONALE:
   Quantiles are taken by nearest rank on the sorted sample, which stays defined
   for the small per-segment samples this scan produces (n >= 10 required before
@@ -7,14 +13,18 @@ DESIGN RATIONALE:
   prompt tokens against request index inside one segment; its slope is what the
   cost model calls growth per request.
 
+EVIDENCE:
+  Consumers are the ``growth`` tables of docs/cost-analysis/measurements.json.
+
 DEPENDENCIES:
   Python standard library only.
 """
 
 import statistics
+from collections.abc import Sequence
 
 
-def stats(values: list[float], digits: int = 2) -> dict:
+def stats(values: Sequence[float], digits: int = 2) -> dict:
     """Summarise a sample with quantiles that survive small n.
 
     Args:
