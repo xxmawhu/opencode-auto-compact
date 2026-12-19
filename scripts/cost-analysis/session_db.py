@@ -95,7 +95,19 @@ def read_steps(path: str) -> list[dict]:
                     }
                 )
         else:
-            current["steps"].append({"kind": "compaction", "time": created})
+            prompt, uncached, cached, output = token_counts(payload)
+            current["steps"].append(
+                {
+                    "kind": "compaction",
+                    "time": created,
+                    "prompt": prompt,
+                    "input": uncached,
+                    "cached": cached,
+                    "output": output,
+                    "reason": payload.get("reason"),
+                    "status": payload.get("status"),
+                }
+            )
     return sessions
 
 
@@ -115,19 +127,43 @@ def segment_requests(steps: list[dict]) -> list[list[dict]]:
     return segments
 
 
-def segments_of(sessions: list[dict]) -> tuple[list[list[dict]], list[str]]:
-    """Return every non-trivial segment and where it started.
+def labelled_segments(sessions: list[dict]) -> list[dict]:
+    """Return every non-trivial segment with its origin and preceding reason.
 
     A segment is ``session_start`` for the first window of a session and
-    ``after_compaction`` for later windows. The two differ in cache behaviour
-    because a started session pays for a fresh prompt while a compacted window
-    starts from the summary at a much larger token level.
+    ``after_compaction`` for later windows. Compaction events that leave no
+    requests behind do not produce a segment, matching ``segment_requests``.
+    The reason belongs to the compaction that opened the window: it is
+    ``None`` for session starts and the recorded row reason otherwise.
     """
-    segments: list[list[dict]] = []
-    origins: list[str] = []
+    labelled: list[dict] = []
     for session in sessions:
-        for index, segment in enumerate(segment_requests(session["steps"])):
-            if len(segment) >= 2:
-                segments.append(segment)
-                origins.append("session_start" if index == 0 else "after_compaction")
-    return segments, origins
+        index = 0
+        current: list[dict] = []
+        pending_reason: str | None = None
+        for step in session["steps"]:
+            if step["kind"] == "compaction":
+                if current:
+                    labelled.append(
+                        {
+                            "origin": (
+                                "session_start" if index == 0 else "after_compaction"
+                            ),
+                            "reason": None if index == 0 else pending_reason,
+                            "segment": current,
+                        }
+                    )
+                    current = []
+                    index += 1
+                pending_reason = step.get("reason")
+            else:
+                current.append(step)
+        if current:
+            labelled.append(
+                {
+                    "origin": "session_start" if index == 0 else "after_compaction",
+                    "reason": None if index == 0 else pending_reason,
+                    "segment": current,
+                }
+            )
+    return [row for row in labelled if len(row["segment"]) >= 2]

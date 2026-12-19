@@ -311,6 +311,361 @@
       "uncached_input": 34813622,
       "cache_read": 1406448000,
       "output": 4299424
+    },
+    "post_compaction": {
+      "compaction_calls": {
+        "n": 117,
+        "reasons": {
+          "auto": 103,
+          "manual": 14
+        },
+        "hit_share": 0.9712,
+        "hit_share_per_request": {
+          "n": 117,
+          "mean": 0.9704,
+          "median": 0.9936,
+          "max": 0.9968,
+          "p10": 0.9882,
+          "p25": 0.993,
+          "p75": 0.9941,
+          "p90": 0.9946
+        },
+        "prompt_tokens_per_event": {
+          "n": 117,
+          "mean": 115684.0,
+          "median": 110918,
+          "max": 273211,
+          "p10": 104664,
+          "p25": 109161,
+          "p75": 114809,
+          "p90": 118649
+        },
+        "output_tokens_per_event": {
+          "n": 117,
+          "mean": 2908.0,
+          "median": 2813,
+          "max": 4623,
+          "p10": 2203,
+          "p25": 2419,
+          "p75": 3357,
+          "p90": 4041
+        },
+        "pre_gap_seconds": {
+          "n": 117,
+          "mean": 27.99,
+          "median": 11.42,
+          "max": 1448.96,
+          "p10": 3.55,
+          "p25": 5.59,
+          "p75": 17.26,
+          "p90": 35.18
+        },
+        "post_gap_seconds": {
+          "n": 117,
+          "mean": 3.043,
+          "median": 0.022,
+          "max": 40.419,
+          "p10": 0.016,
+          "p25": 0.019,
+          "p75": 0.029,
+          "p90": 18.173
+        },
+        "by_reason": {
+          "auto": {
+            "n": 103,
+            "hit_share": 0.9677,
+            "hit_share_per_request": {
+              "n": 103,
+              "mean": 0.9676,
+              "median": 0.9937,
+              "max": 0.9968,
+              "p10": 0.9919,
+              "p25": 0.9932,
+              "p75": 0.9941,
+              "p90": 0.9946
+            }
+          },
+          "manual": {
+            "n": 14,
+            "hit_share": 0.9924,
+            "hit_share_per_request": {
+              "n": 14,
+              "mean": 0.9912,
+              "median": 0.992,
+              "max": 0.9951,
+              "p10": 0.9868,
+              "p25": 0.9887,
+              "p75": 0.9932,
+              "p90": 0.9936
+            }
+          }
+        }
+      },
+      "age_profile": [
+        {
+          "age": 1,
+          "n": 116,
+          "prompt_tokens": 6374085,
+          "cache_read_tokens": 2844416,
+          "uncached_tokens": 3529669,
+          "hit_share": 0.4462,
+          "uncached_tokens_per_request": 30428.2,
+          "request_hit_share": {
+            "n": 116,
+            "mean": 0.463,
+            "median": 0.4551,
+            "max": 0.8086,
+            "p10": 0.3717,
+            "p25": 0.402,
+            "p75": 0.553,
+            "p90": 0.6024
+          }
+        },
+        {
+          "age": 2,
+          "n": 116,
+          "prompt_tokens": 6846894,
+          "cache_read_tokens": 5699968,
+          "uncached_tokens": 1146926,
+          "hit_share": 0.8325,
+          "uncached_tokens_per_request": 9887.3,
+          "request_hit_share": {
+            "n": 116,
+            "mean": 0.8385,
+            "median": 0.9546,
+            "max": 0.9937,
+            "p10": 0.4283,
+            "p25": 0.8455,
+            "p75": 0.9779,
+            "p90": 0.9847
+          }
+        },
+        {
+          "age": 3,
+          "n": 116,
+          "prompt_tokens": 7235633,
+          "cache_read_tokens": 6517312,
+          "uncached_tokens": 718321,
+          "hit_share": 0.9007,
+          "uncached_tokens_per_request": 6192.4,
+          "request_hit_share": {
+            "n": 116,
+            "mean": 0.9045,
+            "median": 0.9703,
+            "max": 0.999,
+            "p10": 0.7739,
+            "p25": 0.9223,
+            "p75": 0.9821,
+            "p90": 0.9855
+          }
+        },
+        {
+          "age": 4,
+          "n": 115,
+          "prompt_tokens": 7604841,
+          "cache_read_tokens": 7196224,
+          "uncached_tokens": 408617,
+          "hit_share": 0.9463,
+          "uncached_tokens_per_request": 3553.2,
+          "request_hit_share": {
+            "n": 115,
+            "mean": 0.9476,
+            "median": 0.9704,
+            "max": 0.9979,
+            "p10": 0.8611,
+            "p25": 0.9317,
+            "p75": 0.9816,
+            "p90": 0.9922
+          }
+        },
+        {
+          "age": 5,
+          "n": 115,
+          "prompt_tokens": 7899772,
+          "cache_read_tokens": 7511168,
+          "uncached_tokens": 388604,
+          "hit_share": 0.9508,
+          "uncached_tokens_per_request": 3379.2,
+          "request_hit_share": {
+            "n": 115,
+            "mean": 0.9544,
+            "median": 0.9728,
+            "max": 0.9981,
+            "p10": 0.9244,
+            "p25": 0.9603,
+            "p75": 0.9861,
+            "p90": 0.9934
+          }
+        },
+        {
+          "age": 6,
+          "n": 114,
+          "prompt_tokens": 8119042,
+          "cache_read_tokens": 7855488,
+          "uncached_tokens": 263554,
+          "hit_share": 0.9675,
+          "uncached_tokens_per_request": 2311.9,
+          "request_hit_share": {
+            "n": 114,
+            "mean": 0.9687,
+            "median": 0.9813,
+            "max": 0.9991,
+            "p10": 0.9348,
+            "p25": 0.9583,
+            "p75": 0.9888,
+            "p90": 0.9928
+          }
+        },
+        {
+          "age": 7,
+          "n": 112,
+          "prompt_tokens": 8222391,
+          "cache_read_tokens": 7889024,
+          "uncached_tokens": 333367,
+          "hit_share": 0.9595,
+          "uncached_tokens_per_request": 2976.5,
+          "request_hit_share": {
+            "n": 112,
+            "mean": 0.9614,
+            "median": 0.9856,
+            "max": 0.9994,
+            "p10": 0.9185,
+            "p25": 0.9701,
+            "p75": 0.9925,
+            "p90": 0.9967
+          }
+        },
+        {
+          "age": 8,
+          "n": 111,
+          "prompt_tokens": 8379286,
+          "cache_read_tokens": 8151104,
+          "uncached_tokens": 228182,
+          "hit_share": 0.9728,
+          "uncached_tokens_per_request": 2055.7,
+          "request_hit_share": {
+            "n": 111,
+            "mean": 0.9749,
+            "median": 0.9823,
+            "max": 0.9994,
+            "p10": 0.9471,
+            "p25": 0.9664,
+            "p75": 0.9928,
+            "p90": 0.997
+          }
+        },
+        {
+          "age": 9,
+          "n": 108,
+          "prompt_tokens": 8305050,
+          "cache_read_tokens": 8057344,
+          "uncached_tokens": 247706,
+          "hit_share": 0.9702,
+          "uncached_tokens_per_request": 2293.6,
+          "request_hit_share": {
+            "n": 108,
+            "mean": 0.971,
+            "median": 0.9839,
+            "max": 0.9995,
+            "p10": 0.9258,
+            "p25": 0.9665,
+            "p75": 0.9914,
+            "p90": 0.9949
+          }
+        },
+        {
+          "age": 10,
+          "n": 108,
+          "prompt_tokens": 8510121,
+          "cache_read_tokens": 8292160,
+          "uncached_tokens": 217961,
+          "hit_share": 0.9744,
+          "uncached_tokens_per_request": 2018.2,
+          "request_hit_share": {
+            "n": 108,
+            "mean": 0.975,
+            "median": 0.985,
+            "max": 0.9995,
+            "p10": 0.9527,
+            "p25": 0.9703,
+            "p75": 0.9912,
+            "p90": 0.996
+          }
+        }
+      ],
+      "steady_age_11_plus": {
+        "n": 6324,
+        "prompt_tokens": 772407362,
+        "cache_read_tokens": 763436864,
+        "uncached_tokens": 8970498,
+        "hit_share": 0.9884,
+        "uncached_tokens_per_request": 1418.5,
+        "request_hit_share": {
+          "n": 6324,
+          "mean": 0.988,
+          "median": 0.9939,
+          "max": 0.9999,
+          "p10": 0.9777,
+          "p25": 0.9879,
+          "p75": 0.9971,
+          "p90": 0.9987
+        }
+      },
+      "recovery_fit": {
+        "model": "uncached_k - uncached_steady = amplitude * ratio ** (k - 1)",
+        "fitted_ages": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        "amplitude_tokens": 11949.2,
+        "decay_ratio": 0.6843,
+        "half_life_requests": 1.83,
+        "r2": 0.843,
+        "first_request_excess_uncached_tokens": 29009.7,
+        "cumulative_excess_uncached_tokens": 50911.2,
+        "first_request_share_of_excess_pct": 57.0
+      },
+      "by_reason": {
+        "auto": {
+          "segments": 103,
+          "first_request": {
+            "n": 103,
+            "prompt_tokens": 5740467,
+            "cache_read_tokens": 2539136,
+            "uncached_tokens": 3201331,
+            "hit_share": 0.4423,
+            "uncached_tokens_per_request": 31080.9
+          },
+          "cumulative_excess_uncached_tokens": 50549.7
+        },
+        "manual": {
+          "segments": 13,
+          "first_request": {
+            "n": 13,
+            "prompt_tokens": 633618,
+            "cache_read_tokens": 305280,
+            "uncached_tokens": 328338,
+            "hit_share": 0.4818,
+            "uncached_tokens_per_request": 25256.8
+          },
+          "cumulative_excess_uncached_tokens": 55543.1
+        }
+      },
+      "first_request_by_post_gap": [
+        {
+          "gap_seconds": "0-10",
+          "n": 103,
+          "prompt_tokens": 5692964,
+          "cache_read_tokens": 2548224,
+          "uncached_tokens": 3144740,
+          "hit_share": 0.4476
+        },
+        {
+          "gap_seconds": "10-60",
+          "n": 13,
+          "prompt_tokens": 681121,
+          "cache_read_tokens": 296192,
+          "uncached_tokens": 384929,
+          "hit_share": 0.4349
+        }
+      ]
     }
   }
 }

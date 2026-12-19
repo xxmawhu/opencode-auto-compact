@@ -216,6 +216,134 @@
       "compaction_usd_per_event": 0.0033265707088440005
     }
   },
+  "cache_reset": {
+    "measured_profile": {
+      "first_request_excess_uncached_tokens": 29009.7,
+      "cumulative_excess_uncached_tokens": 50911.2,
+      "price_gap_usd_per_1m": 0.2044182,
+      "first_request_penalty_usd": 0.005930110656539999,
+      "warmup_penalty_usd_per_event": 0.010407175863839999
+    },
+    "thresholds": [
+      {
+        "threshold": 100000,
+        "compactions": 21,
+        "total_usd": 0.0011911842344295089,
+        "no_reset_total_usd": 0.000964705303802733,
+        "reset_penalty_usd_per_request": 0.00022647893062677585,
+        "reset_penalty_share_pct": 19.012922105642446,
+        "reset_penalty_usd_per_event": 0.0105798014735651,
+        "hit_input_usd_per_request": 0.00031052625263213053,
+        "miss_input_usd_per_request": 0.0005065012018491438,
+        "output_usd_per_request": 0.000320656276669113,
+        "compaction_cost_usd_per_request": 5.350050327911925e-5
+      },
+      {
+        "threshold": 200000,
+        "compactions": 6,
+        "total_usd": 0.0014320507783091082,
+        "no_reset_total_usd": 0.0013673425124157439,
+        "reset_penalty_usd_per_request": 6.470826589336431e-5,
+        "reset_penalty_share_pct": 4.51857342445416,
+        "reset_penalty_usd_per_event": 0.010579801473565064,
+        "hit_input_usd_per_request": 0.0005053070202318303,
+        "miss_input_usd_per_request": 0.0003932262153198228,
+        "output_usd_per_request": 0.0005131715445382265,
+        "compaction_cost_usd_per_request": 2.034599821922936e-5
+      },
+      {
+        "threshold": 300000,
+        "compactions": 3,
+        "total_usd": 0.0022644791368229057,
+        "no_reset_total_usd": 0.0022321250038762224,
+        "reset_penalty_usd_per_request": 3.235413294668324e-5,
+        "reset_penalty_share_pct": 1.4287671023578747,
+        "reset_penalty_usd_per_event": 0.010579801473565418,
+        "hit_input_usd_per_request": 0.0006948584377026953,
+        "miss_input_usd_per_request": 0.0008451563939478048,
+        "output_usd_per_request": 0.0007117615655816516,
+        "compaction_cost_usd_per_request": 1.2702739590752298e-5
+      },
+      {
+        "threshold": 400000,
+        "compactions": 2,
+        "total_usd": 0.0029192118094231168,
+        "no_reset_total_usd": 0.0028976423874586617,
+        "reset_penalty_usd_per_request": 2.156942196445506e-5,
+        "reset_penalty_share_pct": 0.7388782785418206,
+        "reset_penalty_usd_per_event": 0.010579801473565206,
+        "hit_input_usd_per_request": 0.0008564519627611198,
+        "miss_input_usd_per_request": 0.0011727071078155848,
+        "output_usd_per_request": 0.0008799061049174311,
+        "compaction_cost_usd_per_request": 1.0146633928978595e-5
+      },
+      {
+        "threshold": 500000,
+        "compactions": 2,
+        "total_usd": 0.0036963455225007802,
+        "no_reset_total_usd": 0.003674776100536325,
+        "reset_penalty_usd_per_request": 2.156942196445506e-5,
+        "reset_penalty_share_pct": 0.5835337046592486,
+        "reset_penalty_usd_per_event": 0.010579801473565206,
+        "hit_input_usd_per_request": 0.0010516525982511343,
+        "miss_input_usd_per_request": 0.0015502105707460615,
+        "output_usd_per_request": 0.0010826568096660545,
+        "compaction_cost_usd_per_request": 1.1825543837529056e-5
+      },
+      {
+        "threshold": 600000,
+        "compactions": 1,
+        "total_usd": 0.004150600349651015,
+        "no_reset_total_usd": 0.004139815638668788,
+        "reset_penalty_usd_per_request": 1.0784710982226879e-5,
+        "reset_penalty_share_pct": 0.25983496539563644,
+        "reset_penalty_usd_per_event": 0.01057980147356457,
+        "hit_input_usd_per_request": 0.0011735410015180615,
+        "miss_input_usd_per_request": 0.001761532447950153,
+        "output_usd_per_request": 0.001208771650477064,
+        "compaction_cost_usd_per_request": 6.755249705737006e-6
+      },
+      {
+        "threshold": 700000,
+        "compactions": 1,
+        "total_usd": 0.004534403597204041,
+        "no_reset_total_usd": 0.004523618886221813,
+        "reset_penalty_usd_per_request": 1.0784710982227746e-5,
+        "reset_penalty_share_pct": 0.23784188484848834,
+        "reset_penalty_usd_per_event": 0.01057980147356542,
+        "hit_input_usd_per_request": 0.0012746959681657207,
+        "miss_input_usd_per_request": 0.0019386399802154674,
+        "output_usd_per_request": 0.00131346876777003,
+        "compaction_cost_usd_per_request": 7.598881052819575e-6
+      },
+      {
+        "threshold": 800000,
+        "compactions": 1,
+        "total_usd": 0.005220234706819079,
+        "no_reset_total_usd": 0.005209449995836852,
+        "reset_penalty_usd_per_request": 1.0784710982226879e-5,
+        "reset_penalty_share_pct": 0.2065943695623311,
+        "reset_penalty_usd_per_event": 0.01057980147356457,
+        "hit_input_usd_per_request": 0.0014592674981071543,
+        "miss_input_usd_per_request": 0.002248291370789089,
+        "output_usd_per_request": 0.0015042333255229354,
+        "compaction_cost_usd_per_request": 8.442512399902144e-6
+      },
+      {
+        "threshold": 900000,
+        "compactions": 1,
+        "total_usd": 0.006241963900715205,
+        "no_reset_total_usd": 0.0062311791897329775,
+        "reset_penalty_usd_per_request": 1.0784710982227746e-5,
+        "reset_penalty_share_pct": 0.17277752889586612,
+        "reset_penalty_usd_per_event": 0.01057980147356542,
+        "hit_input_usd_per_request": 0.001726564362317481,
+        "miss_input_usd_per_request": 0.0027250480709149595,
+        "output_usd_per_request": 0.0017810653237357796,
+        "compaction_cost_usd_per_request": 9.286143746984712e-6
+      }
+    ]
+  },
   "reference": {
     "no_compaction_total_usd": 7.393100858401082,
     "no_compaction_average_usd": 0.0075362903755362715,

@@ -42,8 +42,9 @@ from calibration import (
     hit_steady_by_prompt,
     write_json,
 )
+from recovery import build_post_compaction
 from samples import linear_fit, stats
-from session_db import read_steps, segment_requests, segments_of
+from session_db import labelled_segments, read_steps, segment_requests
 
 ROOT = Path(__file__).resolve().parents[2]
 DBS = sorted(
@@ -70,8 +71,9 @@ def build_payload(sessions: list[dict]) -> dict:
            prediction is replayed against the measured prompt totals, so the
            error of the model input is a number rather than a claim.
         2. Cache: token-weighted hit shares by request age inside a segment,
-           by prompt size once warm, by idle gap before the request, and for
-           the portfolio as a whole.
+           by prompt size once warm, by idle gap before the request, for the
+           portfolio as a whole, and the post-compaction recovery profile and
+           decay fit built by recovery.py.
         3. Source: how many databases, sessions, segments and requests the
            numbers rest on, which bounds every conclusion drawn from them.
 
@@ -80,13 +82,15 @@ def build_payload(sessions: list[dict]) -> dict:
         it together; splitting it would let the model read a stale table.
 
     EDGE CASES:
-        A segment always has at least two requests (segments_of filters), so a
-        decile position always indexes a non-empty delta list. The daily mean
+        A segment always has at least two requests (labelled_segments filters),
+        so a decile position always indexes a non-empty delta list. The daily mean
         needs at least two days to carry a standard deviation; fewer days means
         the scan is looking at far too little data, so it should fail rather
         than report a narrow table.
     """
-    segments, origins = segments_of(sessions)
+    labelled = labelled_segments(sessions)
+    segments = [row["segment"] for row in labelled]
+    origins = [row["origin"] for row in labelled]
     requests = []
     for segment in segments:
         previous = None
@@ -210,6 +214,7 @@ def build_payload(sessions: list[dict]) -> dict:
                 "cache_read": sum(row["cached"] for row in requests),
                 "output": sum(row["output"] for row in requests),
             },
+            "post_compaction": build_post_compaction(sessions, labelled),
         },
     }
 

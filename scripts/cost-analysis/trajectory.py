@@ -29,8 +29,8 @@ DEPENDENCIES:
 
 from dataclasses import dataclass
 
-from hits import HitModel, hit_share
-from pricing import Price, input_cost, request_cost
+from hits import HitModel, hit_share, steady_hit_share
+from pricing import IN_OUT_RATIO, Price, input_cost, request_cost
 
 REQUESTS = 981  # requests needed to reach a 1.0M-token horizon without compaction
 THRESHOLD_MIN = 100_000
@@ -67,6 +67,17 @@ class Sensitivity:
     compaction_hit: float | None = None
 
 
+@dataclass(frozen=True)
+class CostLedger:
+    """Whole-horizon cost split by billed token class and compaction calls."""
+
+    hit_input_usd: float
+    miss_input_usd: float
+    output_usd: float
+    compaction_usd: float
+    compactions: int
+
+
 def simulate_components(
     requests: int,
     start: float,
@@ -77,6 +88,7 @@ def simulate_components(
     summary_tokens: int,
     hits: HitModel,
     compaction_hit: float = COMPACTION_HIT_WARM,
+    reset: bool = True,
 ) -> tuple[float, float, int]:
     """Walk the prompt trajectory and split conversation and compaction cost.
 
@@ -103,9 +115,11 @@ def simulate_components(
     compactions = 0
     for _ in range(requests):
         age += 1
-        conversation_cost += request_cost(
-            prompt, price, hit_share(prompt, age, origin, hits)
-        )
+        if reset or origin != "after_compaction":
+            share = hit_share(prompt, age, origin, hits)
+        else:
+            share = steady_hit_share(prompt, origin, hits)
+        conversation_cost += request_cost(prompt, price, share)
         prompt += growth
         if threshold is not None and prompt > threshold:
             compaction_cost += (
@@ -119,6 +133,64 @@ def simulate_components(
     return conversation_cost, compaction_cost, compactions
 
 
+def simulate_ledger(
+    requests: int,
+    start: float,
+    growth: float,
+    threshold: int | None,
+    compact_to: int,
+    price: Price,
+    summary_tokens: int,
+    hits: HitModel,
+    compaction_hit: float = COMPACTION_HIT_WARM,
+    reset: bool = True,
+) -> CostLedger:
+    """Split the same trajectory cost across cache-hit, cache-miss and output.
+
+    The conversation total equals ``simulate_components`` with the same inputs;
+    this ledger only exposes the token-class split so the hit/miss price gap
+    can be attributed to the post-compaction reset in the published analysis.
+
+    The loop runs exactly ``requests`` iterations; the invariant is that the
+    request index equals the number of completed iterations and the variant is
+    the remaining iteration count, which strictly decreases to zero.
+    """
+    prompt = start
+    age = 0
+    origin = "session_start"
+    hit_input = 0.0
+    miss_input = 0.0
+    output = 0.0
+    compaction = 0.0
+    compactions = 0
+    for _ in range(requests):
+        age += 1
+        if reset or origin != "after_compaction":
+            share = hit_share(prompt, age, origin, hits)
+        else:
+            share = steady_hit_share(prompt, origin, hits)
+        hit_input += prompt * share * price.hit / 1e6
+        miss_input += prompt * (1 - share) * price.miss / 1e6
+        output += prompt / IN_OUT_RATIO * price.out / 1e6
+        prompt += growth
+        if threshold is not None and prompt > threshold:
+            compaction += (
+                input_cost(prompt, price, compaction_hit)
+                + summary_tokens * price.out / 1e6
+            )
+            prompt = compact_to
+            age = 0
+            origin = "after_compaction"
+            compactions += 1
+    return CostLedger(
+        hit_input_usd=hit_input,
+        miss_input_usd=miss_input,
+        output_usd=output,
+        compaction_usd=compaction,
+        compactions=compactions,
+    )
+
+
 def per_request_point(
     threshold: int,
     start: float,
@@ -128,6 +200,7 @@ def per_request_point(
     compact_to: int,
     hits: HitModel,
     compaction_hit: float = COMPACTION_HIT_WARM,
+    reset: bool = True,
 ) -> CostPoint:
     """Build one per-request cost point, amortising compaction over requests."""
     conversation_cost, compaction_cost, compactions = simulate_components(
@@ -140,6 +213,7 @@ def per_request_point(
         summary_tokens,
         hits,
         compaction_hit,
+        reset,
     )
     total_cost = conversation_cost + compaction_cost
     return CostPoint(

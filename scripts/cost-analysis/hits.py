@@ -98,6 +98,15 @@ def hit_share(prompt: float, age: int, origin: str, model: HitModel) -> float:
     table = model.age[origin]
     if age <= MAX_AGE:
         return table[age]
+    return steady_hit_share(prompt, origin, model)
+
+
+def steady_hit_share(prompt: float, origin: str, model: HitModel) -> float:
+    """Return the warmed steady-state share for a prompt size, ignoring age.
+
+    Used for the reset-free counterfactual: a post-compaction request keeps the
+    steady share its prompt size would have if the prefix were not replaced.
+    """
     for low, high, share in model.steady[origin]:
         if low <= prompt < high:
             return share

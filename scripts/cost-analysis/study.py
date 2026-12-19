@@ -18,11 +18,18 @@ DESIGN RATIONALE:
   measured within 10 seconds), while a long gap drops it to the measured idle
   value or to zero.
 
+  The post-compaction reset is priced explicitly: a reset-free counterfactual
+  replaces the early-window hit shares by the steady share of the same prompt
+  size, and the difference times the hit/miss price gap is the warm-up cost.
+  The same loop also splits cost across cache-hit input, cache-miss input,
+  output and compaction calls.
+
 EVIDENCE:
   docs/cost-analysis/summary.json holds the measured aggregates (first prompt,
   growth, peak share, observed compaction points).
   docs/cost-analysis/measurements.json holds the measured cache hit shares by
-  request age, prompt size and idle gap; measure.py regenerates it.
+  request age, prompt size and idle gap, plus the post-compaction profile;
+  measure.py regenerates it.
 
 DEPENDENCIES:
   loguru, Python standard library; matplotlib only through chart.py.
@@ -48,6 +55,7 @@ from trajectory import (
     per_request_point,
     sensitivity,
     simulate_components,
+    simulate_ledger,
     threshold_grid,
 )
 
@@ -183,6 +191,80 @@ def run() -> None:
             for threshold in (100_000, DEFAULT_THRESHOLD)
         }
 
+    post_compaction = measurements["cache"]["post_compaction"]
+    fit = post_compaction["recovery_fit"]
+    price_gap = price.miss - price.hit
+    cache_reset_points = []
+    for threshold in threshold_grid():
+        measured_point = per_request_point(
+            threshold,
+            start,
+            growth,
+            price,
+            SUMMARY_TOKENS,
+            compact_to,
+            hits,
+        )
+        no_reset_point = per_request_point(
+            threshold,
+            start,
+            growth,
+            price,
+            SUMMARY_TOKENS,
+            compact_to,
+            hits,
+            reset=False,
+        )
+        ledger = simulate_ledger(
+            REQUESTS,
+            start,
+            growth,
+            threshold,
+            compact_to,
+            price,
+            SUMMARY_TOKENS,
+            hits,
+        )
+        penalty = measured_point.total_usd - no_reset_point.total_usd
+        cache_reset_points.append(
+            {
+                "threshold": threshold,
+                "compactions": measured_point.compactions,
+                "total_usd": measured_point.total_usd,
+                "no_reset_total_usd": no_reset_point.total_usd,
+                "reset_penalty_usd_per_request": penalty,
+                "reset_penalty_share_pct": penalty / measured_point.total_usd * 100,
+                "reset_penalty_usd_per_event": (
+                    penalty * REQUESTS / measured_point.compactions
+                    if measured_point.compactions
+                    else None
+                ),
+                "hit_input_usd_per_request": ledger.hit_input_usd / REQUESTS,
+                "miss_input_usd_per_request": ledger.miss_input_usd / REQUESTS,
+                "output_usd_per_request": ledger.output_usd / REQUESTS,
+                "compaction_cost_usd_per_request": ledger.compaction_usd / REQUESTS,
+            }
+        )
+
+    cache_reset = {
+        "measured_profile": {
+            "first_request_excess_uncached_tokens": fit[
+                "first_request_excess_uncached_tokens"
+            ],
+            "cumulative_excess_uncached_tokens": fit[
+                "cumulative_excess_uncached_tokens"
+            ],
+            "price_gap_usd_per_1m": price_gap,
+            "first_request_penalty_usd": (
+                fit["first_request_excess_uncached_tokens"] * price_gap / 1e6
+            ),
+            "warmup_penalty_usd_per_event": (
+                fit["cumulative_excess_uncached_tokens"] * price_gap / 1e6
+            ),
+        },
+        "thresholds": cache_reset_points,
+    }
+
     payload = {
         "model": {
             "requests": REQUESTS,
@@ -215,6 +297,7 @@ def run() -> None:
             "compaction_cache": cache_sensitivity,
         },
         "flat_hit_98": flat_points,
+        "cache_reset": cache_reset,
         "reference": {
             "no_compaction_total_usd": no_compaction,
             "no_compaction_average_usd": no_compaction / REQUESTS,
