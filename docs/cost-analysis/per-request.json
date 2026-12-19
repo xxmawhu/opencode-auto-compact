@@ -1,0 +1,1506 @@
+{
+  "model": {
+    "requests": 981,
+    "requests_to_1m": 981,
+    "start_prompt": 26876,
+    "growth_per_request": 992,
+    "peak_request_share": 0.3906,
+    "cache_hit_share": 0.98,
+    "compaction_target": 20000,
+    "compaction_summary_tokens": 2000,
+    "compaction_summary_tokens_sensitivity": 8000,
+    "price_blended_usd_per_1m": {
+      "hit": 0.0041718,
+      "miss": 0.20859,
+      "out": 0.83436
+    },
+    "host_compaction_prompt": 169407
+  },
+  "curve": [
+    {
+      "threshold": 20000,
+      "conversation_usd": 0.0002487264178027117,
+      "compaction_usd": 0.0018421752596172907,
+      "total_usd": 0.0020909016774200025,
+      "compactions": 981,
+      "compaction_share": 0.8810434653677167
+    },
+    {
+      "threshold": 21000,
+      "conversation_usd": 0.0002548863862646075,
+      "compaction_usd": 0.0009261483409628773,
+      "total_usd": 0.001181034727227485,
+      "compactions": 491,
+      "compaction_share": 0.7841838344051397
+    },
+    {
+      "threshold": 22000,
+      "conversation_usd": 0.0002610337833622955,
+      "compaction_usd": 0.0006195430340460897,
+      "total_usd": 0.0008805768174083851,
+      "compactions": 327,
+      "compaction_share": 0.7035650062529005
+    },
+    {
+      "threshold": 23000,
+      "conversation_usd": 0.00026720632318839903,
+      "compaction_usd": 0.00046813488163566734,
+      "total_usd": 0.0007353412048240664,
+      "compactions": 246,
+      "compaction_share": 0.6366226706249525
+    },
+    {
+      "threshold": 24000,
+      "conversation_usd": 0.00027336629165029754,
+      "compaction_usd": 0.00037653218977022667,
+      "total_usd": 0.0006498984814205242,
+      "compactions": 197,
+      "compaction_share": 0.5793707794903851
+    },
+    {
+      "threshold": 25000,
+      "conversation_usd": 0.00027947597465536277,
+      "compaction_usd": 0.0003148238753916576,
+      "total_usd": 0.0005942998500470205,
+      "compactions": 164,
+      "compaction_share": 0.5297391129524078
+    },
+    {
+      "threshold": 26000,
+      "conversation_usd": 0.0002856862285740916,
+      "compaction_usd": 0.00027184339906686307,
+      "total_usd": 0.0005575296276409547,
+      "compactions": 141,
+      "compaction_share": 0.487585566021127
+    },
+    {
+      "threshold": 27000,
+      "conversation_usd": 0.0002917456261223243,
+      "compaction_usd": 0.00023816001948403646,
+      "total_usd": 0.0005299056456063607,
+      "compactions": 123,
+      "compaction_share": 0.4494385395941849
+    },
+    {
+      "threshold": 28000,
+      "conversation_usd": 0.00029796758965852047,
+      "compaction_usd": 0.00021196276345135202,
+      "total_usd": 0.0005099303531098724,
+      "compactions": 109,
+      "compaction_share": 0.41567002661965746
+    },
+    {
+      "threshold": 29000,
+      "conversation_usd": 0.0003041644104663,
+      "compaction_usd": 0.00019139054106329017,
+      "total_usd": 0.0004955549515295902,
+      "compactions": 98,
+      "compaction_share": 0.38621456706776947
+    },
+    {
+      "threshold": 30000,
+      "conversation_usd": 0.0003103612312740803,
+      "compaction_usd": 0.0001745572040574927,
+      "total_usd": 0.00048491843533157296,
+      "compactions": 89,
+      "compaction_share": 0.35997229913136963
+    },
+    {
+      "threshold": 31000,
+      "conversation_usd": 0.0003164826238966121,
+      "compaction_usd": 0.00016151286914764523,
+      "total_usd": 0.0004779954930442574,
+      "compactions": 82,
+      "compaction_share": 0.3378962176379576
+    },
+    {
+      "threshold": 32000,
+      "conversation_usd": 0.0003228931578959273,
+      "compaction_usd": 0.00015032962414331517,
+      "total_usd": 0.0004732227820392424,
+      "compactions": 76,
+      "compaction_share": 0.3176719926616909
+    },
+    {
+      "threshold": 33000,
+      "conversation_usd": 0.0003288008373269238,
+      "compaction_usd": 0.0001390461457116086,
+      "total_usd": 0.00046784698303853236,
+      "compactions": 70,
+      "compaction_share": 0.29720432267948727
+    },
+    {
+      "threshold": 34000,
+      "conversation_usd": 0.0003351485145051991,
+      "compaction_usd": 0.00012965716832787766,
+      "total_usd": 0.00046480568283307675,
+      "compactions": 65,
+      "compaction_share": 0.27894918912693406
+    },
+    {
+      "threshold": 35000,
+      "conversation_usd": 0.0003412196216708989,
+      "compaction_usd": 0.00012218775034896628,
+      "total_usd": 0.0004634073720198652,
+      "compactions": 61,
+      "compaction_share": 0.26367243537016577
+    },
+    {
+      "threshold": 36000,
+      "conversation_usd": 0.00034754215612075803,
+      "compaction_usd": 0.00011666295013171852,
+      "total_usd": 0.0004642051062524766,
+      "compactions": 58,
+      "compaction_share": 0.25131767953510337
+    },
+    {
+      "threshold": 37000,
+      "conversation_usd": 0.00035373897692853815,
+      "compaction_usd": 0.00010906824036858709,
+      "total_usd": 0.00046280721729712526,
+      "compactions": 54,
+      "compaction_share": 0.235666679974363
+    },
+    {
+      "threshold": 38000,
+      "conversation_usd": 0.000360149510927853,
+      "compaction_usd": 0.00010546299955615889,
+      "total_usd": 0.00046561251048401195,
+      "compactions": 52,
+      "compaction_share": 0.2265037927063608
+    },
+    {
+      "threshold": 39000,
+      "conversation_usd": 0.0003657554776178593,
+      "compaction_usd": 9.978784919784717e-5,
+      "total_usd": 0.00046554332681570645,
+      "compactions": 49,
+      "compaction_share": 0.21434707244198123
+    },
+    {
+      "threshold": 40000,
+      "conversation_usd": 0.00037244258162974904,
+      "compaction_usd": 9.610743331488687e-5,
+      "total_usd": 0.0004685500149446359,
+      "compactions": 47,
+      "compaction_share": 0.20511670099134022
+    },
+    {
+      "threshold": 41000,
+      "conversation_usd": 0.00037852626015965734,
+      "compaction_usd": 9.034040231481351e-5,
+      "total_usd": 0.00046886666247447086,
+      "compactions": 44,
+      "compaction_share": 0.19267823785559168
+    },
+    {
+      "threshold": 42000,
+      "conversation_usd": 0.0003848487946095166,
+      "compaction_usd": 8.658481136132113e-5,
+      "total_usd": 0.00047143360597083774,
+      "compactions": 42,
+      "compaction_share": 0.18366278997657445
+    },
+    {
+      "threshold": 43000,
+      "conversation_usd": 0.0003906936172194739,
+      "compaction_usd": 8.48657188112538e-5,
+      "total_usd": 0.00047555933603072773,
+      "compactions": 41,
+      "compaction_share": 0.1784545321296569
+    },
+    {
+      "threshold": 44000,
+      "conversation_usd": 0.00039642529755155935,
+      "compaction_usd": 8.105165835845867e-5,
+      "total_usd": 0.000477476955910018,
+      "compactions": 39,
+      "compaction_share": 0.16974988500540977
+    },
+    {
+      "threshold": 45000,
+      "conversation_usd": 0.00040361525613176734,
+      "compaction_usd": 7.929080188031804e-5,
+      "total_usd": 0.0004829060580120854,
+      "compactions": 38,
+      "compaction_share": 0.16419508632118607
+    },
+    {
+      "threshold": 46000,
+      "conversation_usd": 0.0004087183682534551,
+      "compaction_usd": 7.541827192822018e-5,
+      "total_usd": 0.0004841366401816753,
+      "compactions": 36,
+      "compaction_share": 0.15577889725495472
+    },
+    {
+      "threshold": 47000,
+      "conversation_usd": 0.0004150283313391069,
+      "compaction_usd": 7.361565152200614e-5,
+      "total_usd": 0.000488643982861113,
+      "compactions": 35,
+      "compaction_share": 0.15065293772977836
+    },
+    {
+      "threshold": 48000,
+      "conversation_usd": 0.000421904005814116,
+      "compaction_usd": 7.179632554456269e-5,
+      "total_usd": 0.0004937003313586788,
+      "compactions": 34,
+      "compaction_share": 0.14542490856138773
+    },
+    {
+      "threshold": 49000,
+      "conversation_usd": 0.00042810082662189604,
+      "compaction_usd": 6.78402677363181e-5,
+      "total_usd": 0.0004959410943582141,
+      "compactions": 32,
+      "compaction_share": 0.1367909788240247
+    },
+    {
+      "threshold": 50000,
+      "conversation_usd": 0.00043398336332447693,
+      "compaction_usd": 6.597917783080126e-5,
+      "total_usd": 0.0004999625411552782,
+      "compactions": 31,
+      "compaction_share": 0.13196824241740437
+    },
+    {
+      "threshold": 51000,
+      "conversation_usd": 0.0004401676127680489,
+      "compaction_usd": 6.410138235405504e-5,
+      "total_usd": 0.000504268995122104,
+      "compactions": 30,
+      "compaction_share": 0.12711743726884
+    },
+    {
+      "threshold": 52000,
+      "conversation_usd": 0.0004466912890452353,
+      "compaction_usd": 6.220688130607947e-5,
+      "total_usd": 0.0005088981703513148,
+      "compactions": 29,
+      "compaction_share": 0.12223836698633704
+    },
+    {
+      "threshold": 53000,
+      "conversation_usd": 0.0004528881098530154,
+      "compaction_usd": 6.244911208890516e-5,
+      "total_usd": 0.0005153372219419205,
+      "compactions": 29,
+      "compaction_share": 0.1211810624770731
+    },
+    {
+      "threshold": 54000,
+      "conversation_usd": 0.0004581420783451984,
+      "compaction_usd": 6.0529552684085675e-5,
+      "total_usd": 0.000518671631029284,
+      "compactions": 28,
+      "compaction_share": 0.11670110540645358
+    },
+    {
+      "threshold": 55000,
+      "conversation_usd": 0.00046369775957837286,
+      "compaction_usd": 5.859328770803671e-5,
+      "total_usd": 0.0005222910472864096,
+      "compactions": 27,
+      "compaction_share": 0.11218512745424451
+    },
+    {
+      "threshold": 56000,
+      "conversation_usd": 0.00047012086494189565,
+      "compaction_usd": 5.664031716075839e-5,
+      "total_usd": 0.0005267611821026541,
+      "compactions": 26,
+      "compaction_share": 0.10752560948904631
+    },
+    {
+      "threshold": 57000,
+      "conversation_usd": 0.0004781279621956204,
+      "compaction_usd": 5.685748958674003e-5,
+      "total_usd": 0.0005349854517823604,
+      "compactions": 26,
+      "compaction_share": 0.10627857149631512
+    },
+    {
+      "threshold": 58000,
+      "conversation_usd": 0.0004822127938164642,
+      "compaction_usd": 5.487946068261776e-5,
+      "total_usd": 0.0005370922544990819,
+      "compactions": 25,
+      "compaction_share": 0.1021788346841847
+    },
+    {
+      "threshold": 59000,
+      "conversation_usd": 0.0004884347573526599,
+      "compaction_usd": 5.288472620726607e-5,
+      "total_usd": 0.000541319483559926,
+      "compactions": 24,
+      "compaction_share": 0.09769595925030387
+    },
+    {
+      "threshold": 60000,
+      "conversation_usd": 0.0004958258577601953,
+      "compaction_usd": 5.3085193062018335e-5,
+      "total_usd": 0.0005489110508222135,
+      "compactions": 24,
+      "compaction_share": 0.09671000972289054
+    },
+    {
+      "threshold": 61000,
+      "conversation_usd": 0.0005001998307578222,
+      "compaction_usd": 5.1065400229822625e-5,
+      "total_usd": 0.0005512652309876448,
+      "compactions": 23,
+      "compaction_share": 0.09263308723159273
+    },
+    {
+      "threshold": 62000,
+      "conversation_usd": 0.0005089109244071923,
+      "compaction_usd": 4.902890182639757e-5,
+      "total_usd": 0.0005579398262335898,
+      "compactions": 22,
+      "compaction_share": 0.08787489173764572
+    },
+    {
+      "threshold": 63000,
+      "conversation_usd": 0.0005123671878176387,
+      "compaction_usd": 4.921266310992051e-5,
+      "total_usd": 0.0005615798509275593,
+      "compactions": 22,
+      "compaction_share": 0.08763252995746935
+    },
+    {
+      "threshold": 64000,
+      "conversation_usd": 0.0005210531387385933,
+      "compaction_usd": 4.715110634965138e-5,
+      "total_usd": 0.0005682042450882446,
+      "compactions": 21,
+      "compaction_share": 0.08298267173686569
+    },
+    {
+      "threshold": 65000,
+      "conversation_usd": 0.0005244842594206235,
+      "compaction_usd": 4.732651484755963e-5,
+      "total_usd": 0.0005718107742681833,
+      "compactions": 21,
+      "compaction_share": 0.08276604250440928
+    },
+    {
+      "threshold": 66000,
+      "conversation_usd": 0.0005337233503667277,
+      "compaction_usd": 4.750192334546791e-5,
+      "total_usd": 0.0005812252737121956,
+      "compactions": 21,
+      "compaction_share": 0.08172721575247495
+    },
+    {
+      "threshold": 67000,
+      "conversation_usd": 0.000536701901937272,
+      "compaction_usd": 4.540695544274008e-5,
+      "total_usd": 0.0005821088573800122,
+      "compactions": 20,
+      "compaction_share": 0.07800423385947128
+    },
+    {
+      "threshold": 68000,
+      "conversation_usd": 0.0005443695723573821,
+      "compaction_usd": 4.5574011155033644e-5,
+      "total_usd": 0.0005899435835124157,
+      "compactions": 20,
+      "compaction_share": 0.07725147357937916
+    },
+    {
+      "threshold": 69000,
+      "conversation_usd": 0.0005497743972200608,
+      "compaction_usd": 4.3453984895461755e-5,
+      "total_usd": 0.0005932283821155226,
+      "compactions": 19,
+      "compaction_share": 0.07325000995485029
+    },
+    {
+      "threshold": 70000,
+      "conversation_usd": 0.0005550283657122446,
+      "compaction_usd": 4.361268782214066e-5,
+      "total_usd": 0.0005986410535343853,
+      "compactions": 19,
+      "compaction_share": 0.07285281816983773
+    },
+    {
+      "threshold": 71000,
+      "conversation_usd": 0.0005650594526034494,
+      "compaction_usd": 4.37713907488196e-5,
+      "total_usd": 0.0006088308433522691,
+      "compactions": 19,
+      "compaction_share": 0.0718941742632666
+    },
+    {
+      "threshold": 72000,
+      "conversation_usd": 0.000567208294136269,
+      "compaction_usd": 4.1617953346789e-5,
+      "total_usd": 0.000608826247483058,
+      "compactions": 18,
+      "compaction_share": 0.06835768582389694
+    },
+    {
+      "threshold": 73000,
+      "conversation_usd": 0.0005736565422282078,
+      "compaction_usd": 4.1768303487853206e-5,
+      "total_usd": 0.000615424845716061,
+      "compactions": 18,
+      "compaction_share": 0.06786905627648948
+    },
+    {
+      "threshold": 74000,
+      "conversation_usd": 0.0005830213468163914,
+      "compaction_usd": 3.958980772897859e-5,
+      "total_usd": 0.00062261115454537,
+      "compactions": 17,
+      "compaction_share": 0.0635867305620103
+    },
+    {
+      "threshold": 75000,
+      "conversation_usd": 0.000585371330176538,
+      "compaction_usd": 3.973180508442814e-5,
+      "total_usd": 0.0006251031352609662,
+      "compactions": 17,
+      "compaction_share": 0.06356039962564103
+    },
+    {
+      "threshold": 76000,
+      "conversation_usd": 0.0005915681509843178,
+      "compaction_usd": 3.9873802439877684e-5,
+      "total_usd": 0.0006314419534241954,
+      "compactions": 17,
+      "compaction_share": 0.06314721760828414
+    },
+    {
+      "threshold": 77000,
+      "conversation_usd": 0.0006016118092397307,
+      "compaction_usd": 4.001579979532721e-5,
+      "total_usd": 0.0006416276090350579,
+      "compactions": 17,
+      "compaction_share": 0.06236608155859575
+    },
+    {
+      "threshold": 78000,
+      "conversation_usd": 0.0006043766476187398,
+      "compaction_usd": 3.779554010837921e-5,
+      "total_usd": 0.000642172187727119,
+      "compactions": 16,
+      "compaction_share": 0.0588557723780461
+    },
+    {
+      "threshold": 79000,
+      "conversation_usd": 0.000609102618814189,
+      "compaction_usd": 3.7929184678214076e-5,
+      "total_usd": 0.000647031803492403,
+      "compactions": 16,
+      "compaction_share": 0.05862027874594176
+    },
+    {
+      "threshold": 80000,
+      "conversation_usd": 0.0006172480010742012,
+      "compaction_usd": 3.806282924804895e-5,
+      "total_usd": 0.0006553108303222502,
+      "compactions": 16,
+      "compaction_share": 0.05808362610050484
+    },
+    {
+      "threshold": 81000,
+      "conversation_usd": 0.0006256950960752045,
+      "compaction_usd": 3.580915841864221e-5,
+      "total_usd": 0.0006615042544938468,
+      "compactions": 15,
+      "compaction_share": 0.054132922313616494
+    },
+    {
+      "threshold": 82000,
+      "conversation_usd": 0.0006279570798858956,
+      "compaction_usd": 3.5934450202862395e-5,
+      "total_usd": 0.000663891530088758,
+      "compactions": 15,
+      "compaction_share": 0.05412698998894923
+    },
+    {
+      "threshold": 83000,
+      "conversation_usd": 0.0006332361911064951,
+      "compaction_usd": 3.605974198708257e-5,
+      "total_usd": 0.0006692959330935778,
+      "compactions": 15,
+      "compaction_share": 0.05387712699882919
+    },
+    {
+      "threshold": 84000,
+      "conversation_usd": 0.0006415324297370027,
+      "compaction_usd": 3.6185033771302764e-5,
+      "total_usd": 0.0006777174635083054,
+      "compactions": 15,
+      "compaction_share": 0.05339250605109915
+    },
+    {
+      "threshold": 85000,
+      "conversation_usd": 0.0006511863757019693,
+      "compaction_usd": 3.3889599013822635e-5,
+      "total_usd": 0.0006850759747157921,
+      "compactions": 14,
+      "compaction_share": 0.04946838053674549
+    },
+    {
+      "threshold": 86000,
+      "conversation_usd": 0.0006528575053948869,
+      "compaction_usd": 3.4006538012428126e-5,
+      "total_usd": 0.000686864043407315,
+      "compactions": 14,
+      "compaction_share": 0.049509853280035536
+    },
+    {
+      "threshold": 87000,
+      "conversation_usd": 0.0006571686215714739,
+      "compaction_usd": 3.4123477011033644e-5,
+      "total_usd": 0.0006912920985825076,
+      "compactions": 14,
+      "compaction_share": 0.049361879126065135
+    },
+    {
+      "threshold": 88000,
+      "conversation_usd": 0.0006641197242317308,
+      "compaction_usd": 3.424041600963916e-5,
+      "total_usd": 0.00069836014024137,
+      "compactions": 14,
+      "compaction_share": 0.04902973986717634
+    },
+    {
+      "threshold": 89000,
+      "conversation_usd": 0.0006737108133756576,
+      "compaction_usd": 3.4357355008244654e-5,
+      "total_usd": 0.0007080681683839023,
+      "compactions": 14,
+      "compaction_share": 0.048522665673083464
+    },
+    {
+      "threshold": 90000,
+      "conversation_usd": 0.0006805864878506669,
+      "compaction_usd": 3.201180353707645e-5,
+      "total_usd": 0.0007125982913877434,
+      "compactions": 13,
+      "compaction_share": 0.04492264986313024
+    },
+    {
+      "threshold": 91000,
+      "conversation_usd": 0.0006827101866550704,
+      "compaction_usd": 3.212038975006729e-5,
+      "total_usd": 0.0007148305764051377,
+      "compactions": 13,
+      "compaction_share": 0.04493426947627198
+    },
+    {
+      "threshold": 92000,
+      "conversation_usd": 0.000687121873745321,
+      "compaction_usd": 3.22289759630581e-5,
+      "total_usd": 0.000719350849708379,
+      "compactions": 13,
+      "compaction_share": 0.04480286076832127
+    },
+    {
+      "threshold": 93000,
+      "conversation_usd": 0.0006938215491214193,
+      "compaction_usd": 3.233756217604894e-5,
+      "total_usd": 0.0007261591112974682,
+      "compactions": 13,
+      "compaction_share": 0.04453233688450131
+    },
+    {
+      "threshold": 94000,
+      "conversation_usd": 0.0007028092127833642,
+      "compaction_usd": 3.244614838903975e-5,
+      "total_usd": 0.0007352553611724039,
+      "compactions": 13,
+      "compaction_share": 0.044129087800601194
+    },
+    {
+      "threshold": 95000,
+      "conversation_usd": 0.0007140848647311562,
+      "compaction_usd": 3.255473460203059e-5,
+      "total_usd": 0.0007466395993331867,
+      "compactions": 13,
+      "compaction_share": 0.043601671584395964
+    },
+    {
+      "threshold": 96000,
+      "conversation_usd": 0.0007150645693926362,
+      "compaction_usd": 3.0150713631559632e-5,
+      "total_usd": 0.0007452152830241958,
+      "compactions": 12,
+      "compaction_share": 0.04045906507607238
+    },
+    {
+      "threshold": 97000,
+      "conversation_usd": 0.0007180054068705566,
+      "compaction_usd": 3.0250947058935794e-5,
+      "total_usd": 0.0007482563539294924,
+      "compactions": 12,
+      "compaction_share": 0.04042858694092201
+    },
+    {
+      "threshold": 98000,
+      "conversation_usd": 0.0007229073771649176,
+      "compaction_usd": 3.035118048631193e-5,
+      "total_usd": 0.0007532585576512296,
+      "compactions": 12,
+      "compaction_share": 0.0402931771275873
+    },
+    {
+      "threshold": 99000,
+      "conversation_usd": 0.0007297704802757187,
+      "compaction_usd": 3.0451413913688084e-5,
+      "total_usd": 0.0007602218941894068,
+      "compactions": 12,
+      "compaction_share": 0.04005595490795114
+    },
+    {
+      "threshold": 100000,
+      "conversation_usd": 0.00073859471620296,
+      "compaction_usd": 3.055164734106422e-5,
+      "total_usd": 0.0007691463635440243,
+      "compactions": 12,
+      "compaction_share": 0.039721500080024126
+    },
+    {
+      "threshold": 101000,
+      "conversation_usd": 0.0007493800849466423,
+      "compaction_usd": 3.065188076844038e-5,
+      "total_usd": 0.0007800319657150827,
+      "compactions": 12,
+      "compaction_share": 0.039295672633544866
+    },
+    {
+      "threshold": 102000,
+      "conversation_usd": 0.0007537792006726852,
+      "compaction_usd": 2.818939029866667e-5,
+      "total_usd": 0.0007819685909713518,
+      "compactions": 11,
+      "compaction_share": 0.03604926159968926
+    },
+    {
+      "threshold": 103000,
+      "conversation_usd": 0.0007557143290139693,
+      "compaction_usd": 2.8281270940428133e-5,
+      "total_usd": 0.0007839955999543974,
+      "compactions": 11,
+      "compaction_share": 0.036073252122936876
+    },
+    {
+      "threshold": 104000,
+      "conversation_usd": 0.000759308877430703,
+      "compaction_usd": 2.8373151582189608e-5,
+      "total_usd": 0.0007876820290128925,
+      "compactions": 11,
+      "compaction_share": 0.036021072637325846
+    },
+    {
+      "threshold": 105000,
+      "conversation_usd": 0.0007645628459228864,
+      "compaction_usd": 2.8465032223951083e-5,
+      "total_usd": 0.0007930278781468374,
+      "compactions": 11,
+      "compaction_share": 0.03589411294148789
+    },
+    {
+      "threshold": 106000,
+      "conversation_usd": 0.0007714762344905197,
+      "compaction_usd": 2.8556912865712545e-5,
+      "total_usd": 0.0008000331473562322,
+      "compactions": 11,
+      "compaction_share": 0.035694662102540305
+    },
+    {
+      "threshold": 107000,
+      "conversation_usd": 0.0007800490431336026,
+      "compaction_usd": 2.8648793507474007e-5,
+      "total_usd": 0.0008086978366410766,
+      "compactions": 11,
+      "compaction_share": 0.035425831762412846
+    },
+    {
+      "threshold": 108000,
+      "conversation_usd": 0.0007902812718521347,
+      "compaction_usd": 2.8740674149235482e-5,
+      "total_usd": 0.0008190219460013701,
+      "compactions": 11,
+      "compaction_share": 0.035091457914593414
+    },
+    {
+      "threshold": 109000,
+      "conversation_usd": 0.0007999100750886851,
+      "compaction_usd": 2.6211361394544346e-5,
+      "total_usd": 0.0008261214364832295,
+      "compactions": 10,
+      "compaction_share": 0.031728218439803724
+    },
+    {
+      "threshold": 110000,
+      "conversation_usd": 0.0008008520656575415,
+      "compaction_usd": 2.629488925069114e-5,
+      "total_usd": 0.0008271469549082326,
+      "compactions": 10,
+      "compaction_share": 0.0317898640557873
+    },
+    {
+      "threshold": 111000,
+      "conversation_usd": 0.0008031769062892725,
+      "compaction_usd": 2.637841710683792e-5,
+      "total_usd": 0.0008295553233961104,
+      "compactions": 10,
+      "compaction_share": 0.03179826150575167
+    },
+    {
+      "threshold": 112000,
+      "conversation_usd": 0.0008068845969838779,
+      "compaction_usd": 2.646194496298472e-5,
+      "total_usd": 0.0008333465419468627,
+      "compactions": 10,
+      "compaction_share": 0.03175383064668916
+    },
+    {
+      "threshold": 113000,
+      "conversation_usd": 0.000811975137741358,
+      "compaction_usd": 2.6545472819131498e-5,
+      "total_usd": 0.0008385206105604895,
+      "compactions": 10,
+      "compaction_share": 0.03165750785945237
+    },
+    {
+      "threshold": 114000,
+      "conversation_usd": 0.0008184485285617128,
+      "compaction_usd": 2.66290006752783e-5,
+      "total_usd": 0.0008450775292369911,
+      "compactions": 10,
+      "compaction_share": 0.03151071913996016
+    },
+    {
+      "threshold": 115000,
+      "conversation_usd": 0.0008263047694449423,
+      "compaction_usd": 2.6712528531425078e-5,
+      "total_usd": 0.0008530172979763673,
+      "compactions": 10,
+      "compaction_share": 0.03131534213291551
+    },
+    {
+      "threshold": 116000,
+      "conversation_usd": 0.0008355438603910462,
+      "compaction_usd": 2.6796056387571877e-5,
+      "total_usd": 0.0008623399167786179,
+      "compactions": 10,
+      "compaction_share": 0.031073658850992312
+    },
+    {
+      "threshold": 117000,
+      "conversation_usd": 0.0008461658014000245,
+      "compaction_usd": 2.6879584243718656e-5,
+      "total_usd": 0.0008730453856437433,
+      "compactions": 10,
+      "compaction_share": 0.030788301141868923
+    },
+    {
+      "threshold": 118000,
+      "conversation_usd": 0.0008556814623587036,
+      "compaction_usd": 2.426674363288074e-5,
+      "total_usd": 0.0008799482059915843,
+      "compactions": 9,
+      "compaction_share": 0.027577468159657597
+    },
+    {
+      "threshold": 119000,
+      "conversation_usd": 0.0008564725965570645,
+      "compaction_usd": 2.4341918703412847e-5,
+      "total_usd": 0.0008808145152604772,
+      "compactions": 9,
+      "compaction_share": 0.027635692057384382
+    },
+    {
+      "threshold": 120000,
+      "conversation_usd": 0.000858395153534141,
+      "compaction_usd": 2.4417093773944956e-5,
+      "total_usd": 0.0008828122473080859,
+      "compactions": 9,
+      "compaction_share": 0.027658308828857718
+    },
+    {
+      "threshold": 121000,
+      "conversation_usd": 0.0008614491332899328,
+      "compaction_usd": 2.4492268844477068e-5,
+      "total_usd": 0.00088594140213441,
+      "compactions": 9,
+      "compaction_share": 0.027645472697709235
+    },
+    {
+      "threshold": 122000,
+      "conversation_usd": 0.0008656345358244406,
+      "compaction_usd": 2.4567443915009183e-5,
+      "total_usd": 0.0008902019797394497,
+      "compactions": 9,
+      "compaction_share": 0.027597606469264138
+    },
+    {
+      "threshold": 123000,
+      "conversation_usd": 0.0008709513611376638,
+      "compaction_usd": 2.4642618985541292e-5,
+      "total_usd": 0.0008955939801232052,
+      "compactions": 9,
+      "compaction_share": 0.027515391497105923
+    },
+    {
+      "threshold": 124000,
+      "conversation_usd": 0.0008773996092296026,
+      "compaction_usd": 2.4717794056073394e-5,
+      "total_usd": 0.000902117403285676,
+      "compactions": 9,
+      "compaction_share": 0.0273997530321959
+    },
+    {
+      "threshold": 125000,
+      "conversation_usd": 0.0008849792801002568,
+      "compaction_usd": 2.479296912660551e-5,
+      "total_usd": 0.0009097722492268623,
+      "compactions": 9,
+      "compaction_share": 0.027251841488542802
+    },
+    {
+      "threshold": 126000,
+      "conversation_usd": 0.000893690373749627,
+      "compaction_usd": 2.4868144197137615e-5,
+      "total_usd": 0.0009185585179467647,
+      "compactions": 9,
+      "compaction_share": 0.027073010277804486
+    },
+    {
+      "threshold": 127000,
+      "conversation_usd": 0.0009035328901777125,
+      "compaction_usd": 2.494331926766973e-5,
+      "total_usd": 0.0009284762094453823,
+      "compactions": 9,
+      "compaction_share": 0.02686479094878416
+    },
+    {
+      "threshold": 128000,
+      "conversation_usd": 0.0009145068293845136,
+      "compaction_usd": 2.5018494338201836e-5,
+      "total_usd": 0.0009395253237227154,
+      "compactions": 9,
+      "compaction_share": 0.026628866414233673
+    },
+    {
+      "threshold": 129000,
+      "conversation_usd": 0.000923846491244281,
+      "compaction_usd": 2.2305420299987777e-5,
+      "total_usd": 0.0009461519115442689,
+      "compactions": 8,
+      "compaction_share": 0.02357488266718377
+    },
+    {
+      "threshold": 130000,
+      "conversation_usd": 0.0009244993404363545,
+      "compaction_usd": 2.2372242584905202e-5,
+      "total_usd": 0.0009468715830212598,
+      "compactions": 8,
+      "compaction_share": 0.023627536179214793
+    },
+    {
+      "threshold": 131000,
+      "conversation_usd": 0.0009260573278514006,
+      "compaction_usd": 2.243906486982264e-5,
+      "total_usd": 0.0009484963927212232,
+      "compactions": 8,
+      "compaction_share": 0.023657512081248163
+    },
+    {
+      "threshold": 132000,
+      "conversation_usd": 0.0009285204534894191,
+      "compaction_usd": 2.2505887154740063e-5,
+      "total_usd": 0.0009510263406441591,
+      "compactions": 8,
+      "compaction_share": 0.023664841017438213
+    },
+    {
+      "threshold": 133000,
+      "conversation_usd": 0.0009318887173504098,
+      "compaction_usd": 2.25727094396575e-5,
+      "total_usd": 0.0009544614267900674,
+      "compactions": 8,
+      "compaction_share": 0.0236496822250548
+    },
+    {
+      "threshold": 134000,
+      "conversation_usd": 0.000936162119434373,
+      "compaction_usd": 2.2639531724574925e-5,
+      "total_usd": 0.000958801651158948,
+      "compactions": 8,
+      "compaction_share": 0.0236123203346693
+    },
+    {
+      "threshold": 135000,
+      "conversation_usd": 0.0009413406597413087,
+      "compaction_usd": 2.270635400949236e-5,
+      "total_usd": 0.0009640470137508011,
+      "compactions": 8,
+      "compaction_share": 0.023553160463771514
+    },
+    {
+      "threshold": 136000,
+      "conversation_usd": 0.000948253186562202,
+      "compaction_usd": 2.2781529080024466e-5,
+      "total_usd": 0.0009710347156422265,
+      "compactions": 8,
+      "compaction_share": 0.02346108611055902
+    },
+    {
+      "threshold": 137000,
+      "conversation_usd": 0.0009553551455929543,
+      "compaction_usd": 2.2848351364941898e-5,
+      "total_usd": 0.0009782034969578962,
+      "compactions": 8,
+      "compaction_share": 0.02335746236442389
+    },
+    {
+      "threshold": 138000,
+      "conversation_usd": 0.0009633622428466789,
+      "compaction_usd": 2.291517364985933e-5,
+      "total_usd": 0.0009862774164965382,
+      "compactions": 8,
+      "compaction_share": 0.023234004212789112
+    },
+    {
+      "threshold": 139000,
+      "conversation_usd": 0.0009722744783233763,
+      "compaction_usd": 2.298199593477677e-5,
+      "total_usd": 0.000995256474258153,
+      "compactions": 8,
+      "compaction_share": 0.023091531207478106
+    },
+    {
+      "threshold": 140000,
+      "conversation_usd": 0.000982091852023046,
+      "compaction_usd": 2.3048818219694195e-5,
+      "total_usd": 0.00100514067024274,
+      "compactions": 8,
+      "compaction_share": 0.02293093782995363
+    },
+    {
+      "threshold": 141000,
+      "conversation_usd": 0.000992814363945688,
+      "compaction_usd": 2.3115640504611624e-5,
+      "total_usd": 0.0010159300044503,
+      "compactions": 8,
+      "compaction_share": 0.022753182210736113
+    },
+    {
+      "threshold": 142000,
+      "conversation_usd": 0.001004442014091303,
+      "compaction_usd": 2.318246278952906e-5,
+      "total_usd": 0.001027624476880832,
+      "compactions": 8,
+      "compaction_share": 0.02255927462908944
+    },
+    {
+      "threshold": 143000,
+      "conversation_usd": 0.0010091805566509605,
+      "compaction_usd": 2.03440969670948e-5,
+      "total_usd": 0.0010295246536180553,
+      "compactions": 7,
+      "compaction_share": 0.019760670029221356
+    },
+    {
+      "threshold": 144000,
+      "conversation_usd": 0.0010112288272701162,
+      "compaction_usd": 2.0452683180085627e-5,
+      "total_usd": 0.0010316815104502019,
+      "compactions": 7,
+      "compaction_share": 0.01982460960375315
+    },
+    {
+      "threshold": 145000,
+      "conversation_usd": 0.001013339954710312,
+      "compaction_usd": 2.0511152679388386e-5,
+      "total_usd": 0.0010338511073897003,
+      "compactions": 7,
+      "compaction_share": 0.019839561550768745
+    },
+    {
+      "threshold": 146000,
+      "conversation_usd": 0.0010161550785461528,
+      "compaction_usd": 2.0569622178691135e-5,
+      "total_usd": 0.001036724700724844,
+      "compactions": 7,
+      "compaction_share": 0.019840968546721734
+    },
+    {
+      "threshold": 147000,
+      "conversation_usd": 0.0010196741987776392,
+      "compaction_usd": 2.062809167799389e-5,
+      "total_usd": 0.0010403022904556334,
+      "compactions": 7,
+      "compaction_share": 0.01982893997951227
+    },
+    {
+      "threshold": 148000,
+      "conversation_usd": 0.0010238973154047706,
+      "compaction_usd": 2.068656117729664e-5,
+      "total_usd": 0.0010445838765820673,
+      "compactions": 7,
+      "compaction_share": 0.019803638215232792
+    },
+    {
+      "threshold": 149000,
+      "conversation_usd": 0.001028824428427547,
+      "compaction_usd": 2.0745030676599392e-5,
+      "total_usd": 0.0010495694591041464,
+      "compactions": 7,
+      "compaction_share": 0.01976527660618687
+    },
+    {
+      "threshold": 150000,
+      "conversation_usd": 0.0010344555378459688,
+      "compaction_usd": 2.080350017590214e-5,
+      "total_usd": 0.001055259038021871,
+      "compactions": 7,
+      "compaction_share": 0.01971411703319709
+    },
+    {
+      "threshold": 151000,
+      "conversation_usd": 0.0010407906436600367,
+      "compaction_usd": 2.0861969675204894e-5,
+      "total_usd": 0.0010616526133352415,
+      "compactions": 7,
+      "compaction_share": 0.019650467029573678
+    },
+    {
+      "threshold": 152000,
+      "conversation_usd": 0.0010478297458697495,
+      "compaction_usd": 2.092043917450765e-5,
+      "total_usd": 0.0010687501850442573,
+      "compactions": 7,
+      "compaction_share": 0.019574676540188227
+    },
+    {
+      "threshold": 153000,
+      "conversation_usd": 0.001055572844475107,
+      "compaction_usd": 2.0978908673810405e-5,
+      "total_usd": 0.0010765517531489174,
+      "compactions": 7,
+      "compaction_share": 0.019487134373658326
+    },
+    {
+      "threshold": 154000,
+      "conversation_usd": 0.0010640199394761102,
+      "compaction_usd": 2.1037378173113154e-5,
+      "total_usd": 0.0010850573176492233,
+      "compactions": 7,
+      "compaction_share": 0.019388264408640308
+    },
+    {
+      "threshold": 155000,
+      "conversation_usd": 0.0010731710308727585,
+      "compaction_usd": 2.1095847672415907e-5,
+      "total_usd": 0.0010942668785451743,
+      "compactions": 7,
+      "compaction_share": 0.01927852161664876
+    },
+    {
+      "threshold": 156000,
+      "conversation_usd": 0.0010830261186650526,
+      "compaction_usd": 2.1154317171718662e-5,
+      "total_usd": 0.0011041804358367714,
+      "compactions": 7,
+      "compaction_share": 0.01915838796372757
+    },
+    {
+      "threshold": 157000,
+      "conversation_usd": 0.0010935852028529911,
+      "compaction_usd": 2.1212786671021408e-5,
+      "total_usd": 0.0011147979895240125,
+      "compactions": 7,
+      "compaction_share": 0.01902836825179302
+    },
+    {
+      "threshold": 158000,
+      "conversation_usd": 0.0011048482834365753,
+      "compaction_usd": 2.1271256170324164e-5,
+      "total_usd": 0.0011261195396068994,
+      "compactions": 7,
+      "compaction_share": 0.01888898595769809
+    },
+    {
+      "threshold": 159000,
+      "conversation_usd": 0.0011168153604158048,
+      "compaction_usd": 2.1329725669626913e-5,
+      "total_usd": 0.0011381450860854317,
+      "compactions": 7,
+      "compaction_share": 0.018740779124205485
+    },
+    {
+      "threshold": 160000,
+      "conversation_usd": 0.0011187756314855052,
+      "compaction_usd": 1.8332656920513765e-5,
+      "total_usd": 0.001137108288406019,
+      "compactions": 6,
+      "compaction_share": 0.016122173329870107
+    },
+    {
+      "threshold": 161000,
+      "conversation_usd": 0.0011194913374986183,
+      "compaction_usd": 1.8382773634201837e-5,
+      "total_usd": 0.00113787411113282,
+      "compactions": 6,
+      "compaction_share": 0.016155366797035844
+    },
+    {
+      "threshold": 162000,
+      "conversation_usd": 0.0011207350408084652,
+      "compaction_usd": 1.8432890347889913e-5,
+      "total_usd": 0.001139167931156355,
+      "compactions": 6,
+      "compaction_share": 0.01618101233694221
+    },
+    {
+      "threshold": 163000,
+      "conversation_usd": 0.0011225067414150462,
+      "compaction_usd": 1.8483007061577986e-5,
+      "total_usd": 0.0011409897484766242,
+      "compactions": 6,
+      "compaction_share": 0.016199100023690224
+    },
+    {
+      "threshold": 164000,
+      "conversation_usd": 0.0011248064393183618,
+      "compaction_usd": 1.853312377526606e-5,
+      "total_usd": 0.0011433395630936279,
+      "compactions": 6,
+      "compaction_share": 0.016209640926899676
+    },
+    {
+      "threshold": 165000,
+      "conversation_usd": 0.00112763413451841,
+      "compaction_usd": 1.8583240488954134e-5,
+      "total_usd": 0.001146217375007364,
+      "compactions": 6,
+      "compaction_share": 0.016212666893864473
+    },
+    {
+      "threshold": 166000,
+      "conversation_usd": 0.0011309898270151929,
+      "compaction_usd": 1.8633357202642203e-5,
+      "total_usd": 0.0011496231842178352,
+      "compactions": 6,
+      "compaction_share": 0.016208230190938356
+    },
+    {
+      "threshold": 167000,
+      "conversation_usd": 0.0011348735168087098,
+      "compaction_usd": 1.868347391633028e-5,
+      "total_usd": 0.0011535569907250402,
+      "compactions": 6,
+      "compaction_share": 0.016196403009605304
+    },
+    {
+      "threshold": 168000,
+      "conversation_usd": 0.0011392852038989603,
+      "compaction_usd": 1.873359063001835e-5,
+      "total_usd": 0.0011580187945289787,
+      "compactions": 6,
+      "compaction_share": 0.016177276844317707
+    },
+    {
+      "threshold": 169000,
+      "conversation_usd": 0.0011442248882859451,
+      "compaction_usd": 1.8783707343706424e-5,
+      "total_usd": 0.0011630085956296514,
+      "compactions": 6,
+      "compaction_share": 0.016150961750662683
+    },
+    {
+      "threshold": 170000,
+      "conversation_usd": 0.0011496925699696636,
+      "compaction_usd": 1.88338240573945e-5,
+      "total_usd": 0.001168526394027058,
+      "compactions": 6,
+      "compaction_share": 0.016117585493715763
+    },
+    {
+      "threshold": 171000,
+      "conversation_usd": 0.0011556882489501166,
+      "compaction_usd": 1.8883940771082573e-5,
+      "total_usd": 0.001174572189721199,
+      "compactions": 6,
+      "compaction_share": 0.016077292597541357
+    },
+    {
+      "threshold": 172000,
+      "conversation_usd": 0.001162211925227303,
+      "compaction_usd": 1.893405748477065e-5,
+      "total_usd": 0.0011811459827120736,
+      "compactions": 6,
+      "compaction_share": 0.016030243307686192
+    },
+    {
+      "threshold": 173000,
+      "conversation_usd": 0.0011692635988012233,
+      "compaction_usd": 1.898417419845872e-5,
+      "total_usd": 0.001188247772999682,
+      "compactions": 6,
+      "compaction_share": 0.015976612479175083
+    },
+    {
+      "threshold": 174000,
+      "conversation_usd": 0.001176843269671878,
+      "compaction_usd": 1.9034290912146793e-5,
+      "total_usd": 0.0011958775605840249,
+      "compactions": 6,
+      "compaction_share": 0.015916588402955824
+    },
+    {
+      "threshold": 175000,
+      "conversation_usd": 0.0011849509378392663,
+      "compaction_usd": 1.9084407625834866e-5,
+      "total_usd": 0.0012040353454651012,
+      "compactions": 6,
+      "compaction_share": 0.01585037158395283
+    },
+    {
+      "threshold": 176000,
+      "conversation_usd": 0.0011935866033033885,
+      "compaction_usd": 1.9134524339522942e-5,
+      "total_usd": 0.0012127211276429116,
+      "compactions": 6,
+      "compaction_share": 0.015778173483885362
+    },
+    {
+      "threshold": 177000,
+      "conversation_usd": 0.0012027502660642447,
+      "compaction_usd": 1.9184641053211014e-5,
+      "total_usd": 0.0012219349071174558,
+      "compactions": 6,
+      "compaction_share": 0.015700215241798418
+    },
+    {
+      "threshold": 178000,
+      "conversation_usd": 0.001212441926121835,
+      "compaction_usd": 1.9234757766899083e-5,
+      "total_usd": 0.0012316766838887342,
+      "compactions": 6,
+      "compaction_share": 0.01561672638485758
+    },
+    {
+      "threshold": 179000,
+      "conversation_usd": 0.0012226615834761592,
+      "compaction_usd": 1.9284874480587163e-5,
+      "total_usd": 0.0012419464579567466,
+      "compactions": 6,
+      "compaction_share": 0.015527943541394439
+    },
+    {
+      "threshold": 180000,
+      "conversation_usd": 0.0012334092381272174,
+      "compaction_usd": 1.9334991194275232e-5,
+      "total_usd": 0.0012527442293214926,
+      "compactions": 6,
+      "compaction_share": 0.015434109167477379
+    },
+    {
+      "threshold": 181000,
+      "conversation_usd": 0.0012446848900750094,
+      "compaction_usd": 1.938510790796331e-5,
+      "total_usd": 0.0012640699979829728,
+      "compactions": 6,
+      "compaction_share": 0.015335470297448221
+    },
+    {
+      "threshold": 182000,
+      "conversation_usd": 0.0012564885393195357,
+      "compaction_usd": 1.943522462165138e-5,
+      "total_usd": 0.001275923763941187,
+      "compactions": 6,
+      "compaction_share": 0.015232277327932297
+    },
+    {
+      "threshold": 183000,
+      "conversation_usd": 0.0012646716356721716,
+      "compaction_usd": 1.623768901778594e-5,
+      "total_usd": 0.0012809093246899574,
+      "compactions": 5,
+      "compaction_share": 0.012676688899673874
+    },
+    {
+      "threshold": 184000,
+      "conversation_usd": 0.0012649850580306304,
+      "compaction_usd": 1.6279452945859328e-5,
+      "total_usd": 0.0012812645109764897,
+      "compactions": 5,
+      "compaction_share": 0.012705770593343194
+    },
+    {
+      "threshold": 185000,
+      "conversation_usd": 0.0012656756213153277,
+      "compaction_usd": 1.6321216873932727e-5,
+      "total_usd": 0.0012819968381892605,
+      "compactions": 5,
+      "compaction_share": 0.012731089802830881
+    },
+    {
+      "threshold": 186000,
+      "conversation_usd": 0.0012667433255262634,
+      "compaction_usd": 1.636298080200612e-5,
+      "total_usd": 0.0012831063063282694,
+      "compactions": 5,
+      "compaction_share": 0.012752630644323106
+    },
+    {
+      "threshold": 187000,
+      "conversation_usd": 0.0012681881706634375,
+      "compaction_usd": 1.6404744730079513e-5,
+      "total_usd": 0.001284592915393517,
+      "compactions": 5,
+      "compaction_share": 0.012770383935251697
+    },
+    {
+      "threshold": 188000,
+      "conversation_usd": 0.0012700101567268503,
+      "compaction_usd": 1.644650865815291e-5,
+      "total_usd": 0.001286456665385003,
+      "compactions": 5,
+      "compaction_share": 0.012784347192317509
+    },
+    {
+      "threshold": 189000,
+      "conversation_usd": 0.0012722092837165017,
+      "compaction_usd": 1.6488272586226308e-5,
+      "total_usd": 0.001288697556302728,
+      "compactions": 5,
+      "compaction_share": 0.012794524600117303
+    },
+    {
+      "threshold": 190000,
+      "conversation_usd": 0.0012747855516323915,
+      "compaction_usd": 1.6530036514299697e-5,
+      "total_usd": 0.0012913155881466914,
+      "compactions": 5,
+      "compaction_share": 0.012800926950803534
+    },
+    {
+      "threshold": 191000,
+      "conversation_usd": 0.00127773896047452,
+      "compaction_usd": 1.6571800442373093e-5,
+      "total_usd": 0.0012943107609168932,
+      "compactions": 5,
+      "compaction_share": 0.01280357155543819
+    },
+    {
+      "threshold": 192000,
+      "conversation_usd": 0.0012810695102428871,
+      "compaction_usd": 1.6613564370446486e-5,
+      "total_usd": 0.0012976830746133335,
+      "compactions": 5,
+      "compaction_share": 0.01280248212792386
+    },
+    {
+      "threshold": 193000,
+      "conversation_usd": 0.0012847772009374927,
+      "compaction_usd": 1.6655328298519882e-5,
+      "total_usd": 0.0013014325292360124,
+      "compactions": 5,
+      "compaction_share": 0.01279768864260459
+    },
+    {
+      "threshold": 194000,
+      "conversation_usd": 0.0012888620325583364,
+      "compaction_usd": 1.6697092226593275e-5,
+      "total_usd": 0.0013055591247849298,
+      "compactions": 5,
+      "compaction_share": 0.012789227166823148
+    },
+    {
+      "threshold": 195000,
+      "conversation_usd": 0.0012933240051054191,
+      "compaction_usd": 1.673885615466667e-5,
+      "total_usd": 0.0013100628612600857,
+      "compactions": 5,
+      "compaction_share": 0.012777139669898265
+    },
+    {
+      "threshold": 196000,
+      "conversation_usd": 0.00129816311857874,
+      "compaction_usd": 1.6780620082740067e-5,
+      "total_usd": 0.0013149437386614801,
+      "compactions": 5,
+      "compaction_share": 0.01276147381014305
+    },
+    {
+      "threshold": 197000,
+      "conversation_usd": 0.0013033793729782998,
+      "compaction_usd": 1.682238401081346e-5,
+      "total_usd": 0.0013202017569891133,
+      "compactions": 5,
+      "compaction_share": 0.01274228270168268
+    },
+    {
+      "threshold": 198000,
+      "conversation_usd": 0.0013089727683040981,
+      "compaction_usd": 1.6864147938886855e-5,
+      "total_usd": 0.0013258369162429849,
+      "compactions": 5,
+      "compaction_share": 0.01271962466294473
+    },
+    {
+      "threshold": 199000,
+      "conversation_usd": 0.001314943304556135,
+      "compaction_usd": 1.690591186696025e-5,
+      "total_usd": 0.0013318492164230951,
+      "compactions": 5,
+      "compaction_share": 0.01269356294878779
+    },
+    {
+      "threshold": 200000,
+      "conversation_usd": 0.0013212909817344103,
+      "compaction_usd": 1.6947675795033644e-5,
+      "total_usd": 0.001338238657529444,
+      "compactions": 5,
+      "compaction_share": 0.012664165468303817
+    }
+  ],
+  "minimum": {
+    "threshold": 37000,
+    "total_usd": 0.00046280721729712526
+  },
+  "selected": {
+    "threshold": 40000,
+    "conversation_usd": 0.00037244258162974904,
+    "compaction_usd": 9.610743331488687e-5,
+    "total_usd": 0.0004685500149446359,
+    "compactions": 47,
+    "compaction_share": 0.20511670099134022
+  },
+  "sensitivity": {
+    "summary_8k_minimum": {
+      "threshold": 52000,
+      "total_usd": 0.0006568886290669113
+    },
+    "growth": {
+      "p25_growth": {
+        "growth": 539,
+        "minimum_threshold": 33000,
+        "minimum_usd": 0.00040650490396517466,
+        "at_selected_usd": 0.00042610574589990247
+      },
+      "p75_growth": {
+        "growth": 1880,
+        "minimum_threshold": 43000,
+        "minimum_usd": 0.0005445067652961474,
+        "at_selected_usd": 0.0005472912136016644
+      }
+    }
+  },
+  "reference": {
+    "no_compaction_total_usd": 6.255886565597907,
+    "no_compaction_average_usd": 0.006377050525584003,
+    "selected_saving_vs_no_compaction_pct": 92.65255915622957
+  }
+}
