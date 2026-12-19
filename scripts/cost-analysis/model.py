@@ -14,11 +14,20 @@ DESIGN RATIONALE:
   (100k..900k in 100k steps) because the decision is a single threshold, not a
   family of scenarios.
 
+  Cache hit share is not a constant. A request pays the miss price for tokens
+  the provider has not cached yet; the first request after a session start or
+  a compaction re-reads the prompt, and later requests reuse the prefix. The
+  model therefore takes the measured hit share by request age and, once a
+  window has warmed up, by prompt size. Compaction itself runs right after an
+  idle event, so its input is normally cached; lower hit shares are reported
+  as a sensitivity, not as the baseline.
+
 EVIDENCE:
   docs/cost-analysis/summary.json holds the measured aggregates (first prompt,
-  per-request growth, peak share, observed compaction points). The model is
-  published and explained in docs/cost-analysis.md; this script regenerates the
-  chart and per-request.json from that page's assumptions.
+  growth, peak share, observed compaction points).
+  docs/cost-analysis/measurements.json holds the measured cache hit shares by
+  request age and prompt size. Both are regenerated from real session
+  databases; scripts/cost-analysis/measure.py produces the second file.
 
 DEPENDENCIES:
   matplotlib (Agg backend), loguru, Python standard library only on the
@@ -41,11 +50,11 @@ from loguru import logger  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SUMMARY = ROOT / "docs" / "cost-analysis" / "summary.json"
+MEASUREMENTS = ROOT / "docs" / "cost-analysis" / "measurements.json"
 CHART = ROOT / "docs" / "cost-analysis" / "cost-per-request-vs-threshold.png"
 DATA = ROOT / "docs" / "cost-analysis" / "per-request.json"
 LOG_DIR = ROOT / "log"
 
-HIT_SHARE = 0.98
 IN_OUT_RATIO = 200
 REQUESTS = 981  # requests needed to reach a 1.0M-token horizon without compaction
 SUMMARY_TOKENS = 2_000  # ~7,716 characters observed for a compaction summary
@@ -54,11 +63,14 @@ THRESHOLD_MIN = 100_000
 THRESHOLD_MAX = 900_000
 THRESHOLD_STEP = 100_000
 DEFAULT_THRESHOLD = 200_000  # product value, fixed in code
-# Host native compaction prompt, measured as the median of observed compactions.
-# The host usually compacts before a session ever reaches this level.
-HOST_COMPACTION_PROMPT = 169_407
+# The compaction call follows an idle event in the same session, so the
+# provider normally still holds the conversation prefix (measured 0.98 within
+# 10 seconds). Idle/cold cache is a sensitivity because a long gap can drop it.
+COMPACTION_HIT_WARM = 0.98
+COMPACTION_HIT_COLD = 0.0
 
 COLOR_LINE = "#1f4e79"
+MAX_AGE = 10  # measured age buckets above this share one steady-state table
 
 
 @dataclass(frozen=True)
@@ -80,15 +92,29 @@ class CostPoint:
     total_usd: float
     compactions: int
     compaction_share: float
+    compaction_usd_per_event: float
 
 
 @dataclass(frozen=True)
 class Sensitivity:
-    """Per-request cost at the default threshold under one changed input."""
+    """Per-request cost at one threshold under one changed input."""
 
     threshold: int
     total_usd: float
     growth: float | None = None
+    compaction_hit: float | None = None
+
+
+@dataclass(frozen=True)
+class HitModel:
+    """Measured cache hit shares.
+
+    ``age`` maps a segment origin to request ages 1..10. ``steady`` maps the
+    same origins to (low, high, share) prompt buckets used above age 10.
+    """
+
+    age: dict[str, list[float]]
+    steady: dict[str, list[tuple[int, int, float]]]
 
 
 PRICE_OFFPEAK = Price(hit=0.003, miss=0.15, out=0.6)
@@ -104,25 +130,79 @@ def blended_price(peak_share: float) -> Price:
     )
 
 
-def input_cost(prompt: float, price: Price, hit_share: float = HIT_SHARE) -> float:
-    """Input-token cost of one call at the given prompt size.
-
-    Args:
-        prompt: input tokens (input + cache read).
-        price: USD per 1M tokens.
-        hit_share: share of input tokens billed at the cache-hit price.
-
-    Returns:
-        USD cost of the input tokens.
-    """
+def input_cost(prompt: float, price: Price, hit_share: float) -> float:
+    """Input-token cost of one call at the given prompt size and hit share."""
     return prompt * (hit_share * price.hit + (1 - hit_share) * price.miss) / 1e6
 
 
-def request_cost(prompt: float, price: Price, hit_share: float = HIT_SHARE) -> float:
+def request_cost(prompt: float, price: Price, hit_share: float) -> float:
     """Full cost of a normal request: input plus the P/200 assistant reply."""
     return (
         input_cost(prompt, price, hit_share) + prompt / IN_OUT_RATIO * price.out / 1e6
     )
+
+
+def parse_bucket(label: str) -> tuple[float, float]:
+    """Turn a measured bucket label such as ``30000-50000`` or ``11+`` into bounds."""
+    if label.endswith("+"):
+        return float(label[:-1]), math.inf
+    low, _, high = label.partition("-")
+    return float(low), float(high) if high else math.inf
+
+
+def load_hit_model(measurements: dict) -> HitModel:
+    """Build the hit model from the measured age and steady-state tables."""
+    cache = measurements["cache"]
+    age: dict[str, list[float]] = {}
+    for origin, rows in cache["by_age"].items():
+        values = [0.0] * (MAX_AGE + 1)
+        for row in rows:
+            low, high = parse_bucket(row["age"])
+            upper = MAX_AGE if math.isinf(high) else min(int(high), MAX_AGE)
+            for request_age in range(int(low), upper + 1):
+                values[request_age] = row["hit_share"]
+        age[origin] = values
+    steady: dict[str, list[tuple[int, int, float]]] = {}
+    for origin, rows in cache["steady_by_prompt"].items():
+        steady[origin] = [
+            (*parse_bucket(row["prompt"]), row["hit_share"]) for row in rows
+        ]
+    return HitModel(age=age, steady=steady)
+
+
+def flat_hit_model(share: float) -> HitModel:
+    """Hit model with one constant share, used to quantify the old assumption."""
+    return HitModel(
+        age={
+            origin: [share] * (MAX_AGE + 1)
+            for origin in ("session_start", "after_compaction")
+        },
+        steady={
+            origin: [(0, math.inf, share)]
+            for origin in ("session_start", "after_compaction")
+        },
+    )
+
+
+def hit_share(prompt: float, age: int, origin: str, model: HitModel) -> float:
+    """Return the measured cache hit share for one request.
+
+    Args:
+        prompt: input plus cache-read tokens.
+        age: 1-based request age inside the current segment.
+        origin: ``session_start`` or ``after_compaction``.
+        model: measured hit tables.
+
+    Returns:
+        Share of the prompt billed at the cache-hit price.
+    """
+    table = model.age[origin]
+    if age <= MAX_AGE:
+        return table[age]
+    for low, high, share in model.steady[origin]:
+        if low <= prompt < high:
+            return share
+    return model.steady[origin][-1][2]
 
 
 def simulate_components(
@@ -133,6 +213,8 @@ def simulate_components(
     compact_to: int,
     price: Price,
     summary_tokens: int,
+    hits: HitModel,
+    compaction_hit: float = COMPACTION_HIT_WARM,
 ) -> tuple[float, float, int]:
     """Walk the prompt trajectory and split conversation and compaction cost.
 
@@ -140,33 +222,33 @@ def simulate_components(
     ``threshold``: its input is the full prompt being replaced and its output is
     the summary that seeds the next window (``compact_to`` tokens). The
     compaction call is a real request, but its cost is kept separate so the
-    caller can amortise it over the normal requests it serves.
-
-    Args:
-        requests: number of normal requests in the workload.
-        start: first prompt in tokens.
-        growth: tokens added to the prompt per request.
-        threshold: compaction trigger in tokens, or None to disable it.
-        compact_to: prompt level after a compaction.
-        price: blended USD price set.
-        summary_tokens: compaction summary output tokens.
+    caller can amortise it over the normal requests it serves. After a
+    compaction the request age resets, because the provider no longer holds the
+    replaced prefix.
 
     Returns:
         Tuple of (conversation cost, compaction cost, compaction count).
     """
     prompt = start
+    age = 0
+    origin = "session_start"
     conversation_cost = 0.0
     compaction_cost = 0.0
     compactions = 0
     for _ in range(requests):
-        conversation_cost += request_cost(prompt, price)
+        age += 1
+        conversation_cost += request_cost(
+            prompt, price, hit_share(prompt, age, origin, hits)
+        )
         prompt += growth
         if threshold is not None and prompt > threshold:
-            # The compaction reply is the summary, not a P/200 assistant reply.
             compaction_cost += (
-                input_cost(prompt, price) + summary_tokens * price.out / 1e6
+                input_cost(prompt, price, compaction_hit)
+                + summary_tokens * price.out / 1e6
             )
             prompt = compact_to
+            age = 0
+            origin = "after_compaction"
             compactions += 1
     return conversation_cost, compaction_cost, compactions
 
@@ -178,10 +260,20 @@ def per_request_point(
     price: Price,
     summary_tokens: int,
     compact_to: int,
+    hits: HitModel,
+    compaction_hit: float = COMPACTION_HIT_WARM,
 ) -> CostPoint:
     """Build one per-request cost point, amortising compaction over requests."""
     conversation_cost, compaction_cost, compactions = simulate_components(
-        REQUESTS, start, growth, threshold, compact_to, price, summary_tokens
+        REQUESTS,
+        start,
+        growth,
+        threshold,
+        compact_to,
+        price,
+        summary_tokens,
+        hits,
+        compaction_hit,
     )
     total_cost = conversation_cost + compaction_cost
     return CostPoint(
@@ -191,6 +283,9 @@ def per_request_point(
         total_usd=total_cost / REQUESTS,
         compactions=compactions,
         compaction_share=compaction_cost / total_cost,
+        compaction_usd_per_event=(
+            compaction_cost / compactions if compactions else 0.0
+        ),
     )
 
 
@@ -272,16 +367,30 @@ def write_json(path: Path, payload: dict) -> None:
 
 
 def sensitivity(
-    start: float, growth: float, price: Price, summary_tokens: int, compact_to: int
+    start: float,
+    growth: float,
+    price: Price,
+    summary_tokens: int,
+    compact_to: int,
+    hits: HitModel,
+    compaction_hit: float = COMPACTION_HIT_WARM,
 ) -> Sensitivity:
     """Per-request cost at the default threshold for one assumption set."""
     point = per_request_point(
-        DEFAULT_THRESHOLD, start, growth, price, summary_tokens, compact_to
+        DEFAULT_THRESHOLD,
+        start,
+        growth,
+        price,
+        summary_tokens,
+        compact_to,
+        hits,
+        compaction_hit,
     )
     return Sensitivity(
         threshold=DEFAULT_THRESHOLD,
         total_usd=point.total_usd,
         growth=growth,
+        compaction_hit=compaction_hit,
     )
 
 
@@ -297,8 +406,10 @@ def main() -> None:
 
     summary = json.loads(SUMMARY.read_text())
     measured = summary["measured"]
+    measurements = json.loads(MEASUREMENTS.read_text())
     start = measured["prompt_at_first_request"]["median"]
-    growth = measured["prompt_growth_per_request"]["median"]
+    growth_stats = measurements["growth"]["increments_all"]
+    growth = growth_stats["median"]
     requests_to_1m = math.ceil((1_000_000 - start) / growth)
     peak_share = measured["peak_request_share"]
     price = blended_price(peak_share)
@@ -306,26 +417,92 @@ def main() -> None:
     # prompt right after an observed compaction in the session databases.
     compact_to = measured["observed_compaction_post_prompt"]["median"]
 
+    hits = load_hit_model(measurements)
+    idle_hit = measurements["cache"]["by_gap"][-1]["hit_share"]
+    portfolio_hit = measurements["cache"]["portfolio_hit_share"]
+
     points = [
-        per_request_point(threshold, start, growth, price, SUMMARY_TOKENS, compact_to)
+        per_request_point(
+            threshold,
+            start,
+            growth,
+            price,
+            SUMMARY_TOKENS,
+            compact_to,
+            hits,
+        )
         for threshold in threshold_grid()
     ]
     selected = per_request_point(
-        DEFAULT_THRESHOLD, start, growth, price, SUMMARY_TOKENS, compact_to
+        DEFAULT_THRESHOLD,
+        start,
+        growth,
+        price,
+        SUMMARY_TOKENS,
+        compact_to,
+        hits,
     )
 
     no_compaction = simulate_components(
-        requests_to_1m, start, growth, None, 0, price, SUMMARY_TOKENS
+        requests_to_1m,
+        start,
+        growth,
+        None,
+        0,
+        price,
+        SUMMARY_TOKENS,
+        hits,
     )[0]
 
     growth_sensitivity = {}
     for label, value in (
-        ("p25_growth", measured["prompt_growth_per_request"]["p25"]),
-        ("p75_growth", measured["prompt_growth_per_request"]["p75"]),
+        ("p25_growth", growth_stats["p25"]),
+        ("p75_growth", growth_stats["p75"]),
     ):
         growth_sensitivity[label] = asdict(
-            sensitivity(start, value, price, SUMMARY_TOKENS, compact_to)
+            sensitivity(start, value, price, SUMMARY_TOKENS, compact_to, hits)
         )
+
+    # Reproduce the former constant-98% model at the two thresholds that
+    # matter for the published comparison, so the cache correction can be read
+    # as a number instead of a prose claim.
+    flat = flat_hit_model(0.98)
+    flat_points = {
+        str(threshold): asdict(
+            per_request_point(
+                threshold,
+                start,
+                growth,
+                price,
+                SUMMARY_TOKENS,
+                compact_to,
+                flat,
+            )
+        )
+        for threshold in (100_000, DEFAULT_THRESHOLD)
+    }
+
+    cache_sensitivity = {}
+    for scenario, compaction_hit in (
+        ("warm", COMPACTION_HIT_WARM),
+        ("idle", idle_hit),
+        ("cold", COMPACTION_HIT_COLD),
+    ):
+        cache_sensitivity[scenario] = {
+            str(threshold): asdict(
+                per_request_point(
+                    threshold,
+                    start,
+                    growth,
+                    price,
+                    SUMMARY_TOKENS,
+                    compact_to,
+                    hits,
+                    compaction_hit,
+                )
+            )
+            for threshold in (100_000, DEFAULT_THRESHOLD)
+        }
 
     payload = {
         "model": {
@@ -334,12 +511,17 @@ def main() -> None:
             "start_prompt": start,
             "growth_per_request": growth,
             "peak_request_share": peak_share,
-            "cache_hit_share": HIT_SHARE,
+            "cache_hit_model": "measured by request age and steady prompt size",
+            "portfolio_hit_share": portfolio_hit,
+            "compaction_hit_share": COMPACTION_HIT_WARM,
+            "compaction_hit_share_idle": idle_hit,
             "compaction_target": compact_to,
             "compaction_summary_tokens": SUMMARY_TOKENS,
             "compaction_summary_tokens_sensitivity": SUMMARY_TOKENS_SENSITIVITY,
             "price_blended_usd_per_1m": asdict(price),
-            "host_compaction_prompt": HOST_COMPACTION_PROMPT,
+            "host_compaction_prompt": measured["observed_compaction_pre_prompt"][
+                "median"
+            ],
             "default_threshold": DEFAULT_THRESHOLD,
         },
         "curve": [asdict(point) for point in points],
@@ -347,11 +529,13 @@ def main() -> None:
         "sensitivity": {
             "summary_8k": asdict(
                 sensitivity(
-                    start, growth, price, SUMMARY_TOKENS_SENSITIVITY, compact_to
+                    start, growth, price, SUMMARY_TOKENS_SENSITIVITY, compact_to, hits
                 )
             ),
             "growth": growth_sensitivity,
+            "compaction_cache": cache_sensitivity,
         },
+        "flat_hit_98": flat_points,
         "reference": {
             "no_compaction_total_usd": no_compaction,
             "no_compaction_average_usd": no_compaction / REQUESTS,
