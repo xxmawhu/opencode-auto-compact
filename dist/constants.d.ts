@@ -10,9 +10,11 @@ export declare const PLUGIN_ID = "opencode-auto-compact";
  * Why 200k: the product requires long contexts; 40k was rejected as too short
  * to be a useful working window. The published cost study
  * (`docs/cost-analysis.md`) walks the prompt trajectory to 1.0M tokens:
- * 200k costs $0.001550 per request ($1.5202 per 981-request task), against
- * $0.001009 at 100k, $0.005317 at 900k and $6.2559 with no compaction. A
- * longer window is paid for with a longer prompt on every request.
+ * 200k costs $0.001432 per request ($1.4048 per 981-request task), against
+ * $0.001191 at 100k, $0.006242 at 900k and $7.3931 with no compaction. A
+ * longer window is paid for with a longer prompt on every request; a shorter
+ * window saves conversation cost but compacts more often, and each compaction
+ * resets the provider's prompt cache.
  *
  * Host timing: the host compacts natively at roughly 169k prompt tokens on
  * opencode 2.6.0 (measured across local session databases). A 200k threshold
