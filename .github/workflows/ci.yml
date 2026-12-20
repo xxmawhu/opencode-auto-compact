@@ -21,4 +21,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Run checks
-        run: npm run check
+        id: check
+        run: |
+          mkdir -p .var
+          npm run check > .var/check.log 2>&1 || {
+            status=$?
+            tail -120 .var/check.log
+            exit $status
+          }
+      - name: Report failed checks
+        if: failure() && steps.check.outcome == 'failure'
+        run: |
+          grep -E '^(not ok |# fail |FAIL |.*Error:|.*error |AssertionError|  error:)' .var/check.log | head -30 | while IFS= read -r line; do
+            echo "::error::${line}"
+          done
