@@ -138,23 +138,23 @@ print("SKIPPED\t" + str(len(rows) - len(real)))
       # sender` for every id (2026-11-20 09:20: 40/40 unreachable). Run from
       # the project root so the caller is the registered sender project.
       out="$(cd "${ROOT}" && "${raise}" status "${id}" 2>&1)" || true
-      if printf '%s\n' "${out}" | rg -q '^issue_id:'; then
+      if printf '%s\n' "${out}" | grep -q '^issue_id:'; then
         break
       fi
       # A refusal is final: retrying cannot make another project's issue
       # readable. Breaking here keeps the 2s retry for real transport misses.
-      if printf '%s\n' "${out}" | rg -q 'not related to caller project'; then
+      if printf '%s\n' "${out}" | grep -q 'not related to caller project'; then
         break
       fi
       if [[ "${attempt}" -eq 1 ]]; then
         sleep 2
       fi
     done
-    if printf '%s\n' "${out}" | rg -q '^issue_id:'; then
+    if printf '%s\n' "${out}" | grep -q '^issue_id:'; then
       status="$(printf '%s\n' "${out}" | awk '/^status:/{print $2; exit}')"
       replied="$(printf '%s\n' "${out}" | awk '/^replied_at:/{print $2; exit}')"
       [[ -n "${status}" ]] || status="unknown"
-    elif printf '%s\n' "${out}" | rg -q 'not related to caller project'; then
+    elif printf '%s\n' "${out}" | grep -q 'not related to caller project'; then
       # The ledger also records issues that were forwarded to another
       # project (2026-11-24: 4f646127 was filed by a forwarder, so
       # `raise-issue status` answers "Permission denied: issue ... is not
