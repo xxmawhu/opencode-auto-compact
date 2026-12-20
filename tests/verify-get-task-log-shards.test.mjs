@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { join, resolve } from "node:path";
 import test from "node:test";
 
 const ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const SCRIPT = join(ROOT, "scripts", "verify-get-task-from-notion-502.sh");
-const FIX_COMMIT = "b68e7b6"; // 2026-11-19T11:40:45Z, issues 2cfa1e52 / a29225ae
+const FIX_DATE = "2026-11-19T11:40:45Z"; // issues 2cfa1e52 / a29225ae
 const HOUR_MS = 3600_000;
 // Shards are spawned synchronously; the cap keeps a hung verifier from wedging
 // the pre-commit hook that runs this suite.
@@ -22,11 +22,49 @@ function sandbox() {
   const root = mkdtempSync(join(ROOT, "tests", ".tmp-verify-502-"));
   const logDir = join(root, "target-log");
   const outDir = join(root, "out");
+  const aiRoot = join(root, "ai");
+  const target = join(
+    aiRoot,
+    "dev",
+    "agents-tools",
+    "get-task-from-notion",
+    "get-task-from-notion",
+  );
   mkdirSync(logDir, { recursive: true });
   mkdirSync(outDir, { recursive: true });
+  mkdirSync(target, { recursive: true });
 
-  // The fix commit is resolved with git, so the fixture keeps the real target
-  // repository (read-only) and only redirects where shards are read from.
+  // The verifier resolves the fix date with git from the sibling target
+  // project. Build a throwaway target repo with the same commit date so the
+  // suite also runs on checkouts that have no sibling projects (CI/forks).
+  const gitEnv = {
+    ...process.env,
+    GIT_AUTHOR_DATE: FIX_DATE,
+    GIT_COMMITTER_DATE: FIX_DATE,
+  };
+  execFileSync("git", ["init", "-q", target], { env: gitEnv });
+  writeFileSync(join(target, "README.md"), "fixture\n");
+  execFileSync("git", ["-C", target, "add", "README.md"], { env: gitEnv });
+  execFileSync(
+    "git",
+    [
+      "-C",
+      target,
+      "-c",
+      "user.name=Test",
+      "-c",
+      "user.email=test@example.com",
+      "commit",
+      "-q",
+      "-m",
+      "fix",
+    ],
+    { env: gitEnv },
+  );
+  const fixCommit = execFileSync("git", ["-C", target, "rev-parse", "HEAD"], {
+    encoding: "utf8",
+  }).trim();
+
   const source = readFileSync(SCRIPT, "utf8")
     .replace(/"\$TARGET\/log" "/, `"${logDir}" "`)
     .replace(/^LOG_DIR=.*$/m, `LOG_DIR=${outDir}`);
@@ -37,7 +75,7 @@ function sandbox() {
     source.includes(`python3 - "${logDir}"`),
     "log dir override must apply, otherwise the test reads production logs",
   );
-  return { root, logDir, outDir, script };
+  return { root, logDir, outDir, script, aiRoot, fixCommit };
 }
 
 function stamp(epochMs) {
@@ -54,9 +92,9 @@ function writeShard(logDir, prefix, epochMs, lines) {
   writeFileSync(join(logDir, `${prefix}_${hour}.log`), body);
 }
 
-// The script shells out to git for the fix date, so the fixture points it at a
-// real commit inside this repository and shifts the log timestamps instead.
-function runVerify({ script, logDir }, fixCommit) {
+// The script shells out to git for the fix date, so the fixture points it at
+// the sandbox target repo and shifts the log timestamps instead.
+function runVerify({ script, logDir, aiRoot, fixCommit }) {
   const patched = join(logDir, "..", "verify-under-test.sh");
   writeFileSync(
     patched,
@@ -66,9 +104,7 @@ function runVerify({ script, logDir }, fixCommit) {
   return spawnSync("bash", [patched], {
     encoding: "utf8",
     timeout: SPAWN_TIMEOUT_MS,
-    // The verifier derives the audited tree from its own checkout; the sandbox
-    // copy lives under tests/, so pin the base to this repository's real tree.
-    env: { ...process.env, AI_PROJECTS_ROOT: resolve(ROOT, "../../../..") },
+    env: { ...process.env, AI_PROJECTS_ROOT: aiRoot },
   });
 }
 
@@ -98,7 +134,7 @@ test("hourly shards after the fix count as cycles and pass with no signatures", 
     for (let hour = 0; hour < 4; hour += 1) {
       writeShard(box.logDir, "task", base + hour * HOUR_MS, ["INFO | run_cycle | page ok"]);
     }
-    const result = runVerify(box, FIX_COMMIT);
+    const result = runVerify(box);
     assertRan(result);
     assert.equal(verdict(result.stdout), "PASS", result.stdout);
     assert.ok(cycles(result.stdout) >= 3, result.stdout);
@@ -117,7 +153,7 @@ test("a signature inside the post-fix window fails even when shards exist", () =
     writeShard(box.logDir, "error", base + 2 * HOUR_MS, [
       "ERROR | notion | status: 502 from upstream",
     ]);
-    const result = runVerify(box, FIX_COMMIT);
+    const result = runVerify(box);
     assertRan(result);
     assert.equal(verdict(result.stdout), "FAIL", result.stdout);
   } finally {
@@ -128,7 +164,7 @@ test("a signature inside the post-fix window fails even when shards exist", () =
 test("no shards at all is INCONCLUSIVE, never PASS", () => {
   const box = sandbox();
   try {
-    const result = runVerify(box, FIX_COMMIT);
+    const result = runVerify(box);
     assertRan(result);
     assert.equal(verdict(result.stdout), "INCONCLUSIVE", result.stdout);
     assert.equal(cycles(result.stdout), 0, result.stdout);
@@ -149,7 +185,7 @@ test("shards older than the fix day are excluded from the post-fix window", () =
     for (let hour = 0; hour < 3; hour += 1) {
       writeShard(box.logDir, "task", base + hour * HOUR_MS, ["INFO | run_cycle | page ok"]);
     }
-    const result = runVerify(box, FIX_COMMIT);
+    const result = runVerify(box);
     assertRan(result);
     assert.equal(verdict(result.stdout), "PASS", result.stdout);
     assert.match(result.stdout, /^pre_5xx: 1$/m, result.stdout);
@@ -173,7 +209,7 @@ test("loguru rotation leftovers are read, not treated as duplicates", () => {
       join(box.logDir, "task_20261126T14.2026-11-26_14-18-28_000000.log"),
       `${date} ${clock}.000 +00:00 | INFO     | __main__:run_cycle:716 - page ok\n`,
     );
-    const result = runVerify(box, FIX_COMMIT);
+    const result = runVerify(box);
     assertRan(result);
     assert.equal(verdict(result.stdout), "PASS", result.stdout);
     assert.ok(cycles(result.stdout) >= 3, result.stdout);
