@@ -5,11 +5,8 @@
  * given: uncached input tokens plus cached prompt tokens. Output tokens are not
  * part of the prompt that was sent, so they are excluded.
  *
- * Two host generations report the same numbers in different shapes:
- *   - opencode 1.x wraps the message in `info` and names the model fields
- *     `info.providerID` / `info.modelID`.
- *   - opencode 2.x returns flat messages, keyed by `type` and carrying
- *     `model.id` / `model.providerID` (verified against opencode 2.3.2).
+ * OpenCode 2.x returns flat messages, keyed by `type` and carrying
+ * `model.id` / `model.providerID` (verified against opencode 2.3.2).
  */
 
 export interface TokenSnapshot {
@@ -24,15 +21,7 @@ interface TokenBag {
   cache?: { read?: unknown } | undefined;
 }
 
-interface MessageInfo {
-  role?: unknown;
-  providerID?: unknown;
-  modelID?: unknown;
-  tokens?: TokenBag | undefined;
-}
-
 interface MessageEntry {
-  info?: MessageInfo | undefined;
   type?: unknown;
   model?: { id?: unknown; providerID?: unknown } | undefined;
   tokens?: TokenBag | undefined;
@@ -53,18 +42,6 @@ function snapshotOf(entry: unknown): TokenSnapshot | null {
   if (!entry || typeof entry !== "object") return null;
   const record = entry as MessageEntry;
 
-  const info = record.info;
-  if (info) {
-    if (info.role !== "assistant" || !info.tokens) return null;
-    const effectiveTokens = promptTokens(info.tokens);
-    if (effectiveTokens <= 0) return null;
-    return {
-      effectiveTokens,
-      providerID: typeof info.providerID === "string" ? info.providerID : "",
-      modelID: typeof info.modelID === "string" ? info.modelID : "",
-    };
-  }
-
   if (record.type !== "assistant" || !record.tokens) return null;
   const effectiveTokens = promptTokens(record.tokens);
   if (effectiveTokens <= 0) return null;
@@ -76,8 +53,8 @@ function snapshotOf(entry: unknown): TokenSnapshot | null {
   };
 }
 
-/** Unwrap the SDK response shape `T | { data: T }` used across host versions. */
-export function unwrap<T>(value: unknown): T | undefined {
+/** Unwrap the SDK response shape `T | { data: T }`. */
+function unwrap<T>(value: unknown): T | undefined {
   if (value === null || value === undefined) return undefined;
   if (typeof value === "object" && "data" in value) {
     return (value as { data?: T }).data;

@@ -1,17 +1,16 @@
 /**
  * Process-wide activation guard.
  *
- * The npm package exposes a single plugin entry, which both host generations
- * load exactly once. This guard is a defense layer, not the primary mechanism:
- * if the package were ever registered twice, the host would evaluate it twice, which would create two runtimes, two idle subscriptions and two
- * summarize calls per idle session. The claim stops the second activation.
+ * OpenCode 2.x loads the plugin once per process. This guard is a defense
+ * layer, not the primary mechanism: if the plugin were evaluated twice, the
+ * host would create two runtimes, two idle subscriptions and two compact calls
+ * per idle session. The claim stops the second activation.
  *
  * The claim lives on `globalThis` rather than in a module-level variable so it
  * also covers duplicate entries that resolve to different module instances.
  *
  * Invariant: at most one activation is held per process. A released activation
- * can be claimed again, which keeps the v1 `dispose()` / v2 cleanup paths
- * idempotent.
+ * can be claimed again, which keeps the cleanup path idempotent.
  */
 const REGISTRY_KEY = Symbol.for("opencode-auto-compact.activation");
 function bag() {

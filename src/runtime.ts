@@ -3,7 +3,6 @@ import {
   COMPACT_THRESHOLD_TOKENS,
   FAILURE_COOLDOWN_MS,
   IDLE_DEBOUNCE_MS,
-  STARTUP_SWEEP_DELAY_MS,
   SUCCESS_COOLDOWN_MS,
 } from "./constants.js";
 import type { TokenSnapshot } from "./usage.js";
@@ -20,13 +19,11 @@ export interface CompactOps {
   readSnapshot(sessionID: string): Promise<TokenSnapshot | null>;
   /** Ask the host to compact the session. Rejects on failure. */
   compact(sessionID: string, snapshot: TokenSnapshot): Promise<void>;
-  /** Sessions that are currently idle in this directory (startup sweep). */
-  listIdleSessions?(): Promise<string[]>;
 }
 
 export interface IdleEvent {
   type?: string;
-  properties?: {
+  data?: {
     sessionID?: string;
     status?: { type?: string };
   };
@@ -69,12 +66,6 @@ export interface RuntimeDeps {
 export interface AutoCompactRuntime {
   /** Feed one host event into the runtime. Never throws. */
   onEvent(event: IdleEvent): Promise<void>;
-  /** Evaluate every session the host reports as idle. Never throws. */
-  sweep(): Promise<void>;
-  /** Schedule the one-shot startup sweep for sessions already idle. */
-  start(): void;
-  /** Cancel the startup sweep. */
-  stop(): void;
 }
 
 function describeError(error: unknown): string {
@@ -85,7 +76,6 @@ export function createRuntime(deps: RuntimeDeps): AutoCompactRuntime {
   const now = deps.now ?? Date.now;
   const sessions = new Map<string, SessionState>();
   const inFlight = new Set<string>();
-  let sweepTimer: ReturnType<typeof setTimeout> | undefined;
 
   function stateOf(sessionID: string): SessionState {
     const existing = sessions.get(sessionID);
@@ -108,36 +98,33 @@ export function createRuntime(deps: RuntimeDeps): AutoCompactRuntime {
     deps.logger.log("info", "turn-end signal suppressed", { sessionID, reason });
   }
 
-  /**
-   * Evaluate one idle session and compact it only when the fixed threshold is
-   * exceeded. Returns the compacted flag for tests and the startup sweep.
-   */
-  async function evaluate(sessionID: string): Promise<boolean> {
+  /** Evaluate one idle session and compact it only when the threshold is exceeded. */
+  async function evaluate(sessionID: string): Promise<void> {
     const current = now();
     const state = stateOf(sessionID);
 
     // Every turn-end signal for the same turn describes one idle transition.
     if (current - state.lastCheckAt < IDLE_DEBOUNCE_MS) {
       noteSuppression(sessionID, "debounce");
-      return false;
+      return;
     }
     state.lastCheckAt = current;
 
     if (inFlight.has(sessionID)) {
       noteSuppression(sessionID, "in-flight");
-      return false;
+      return;
     }
     if (current - state.lastAttemptAt < ATTEMPT_COOLDOWN_MS) {
       noteSuppression(sessionID, "attempt-cooldown");
-      return false;
+      return;
     }
     if (current - state.lastSuccessAt < SUCCESS_COOLDOWN_MS) {
       noteSuppression(sessionID, "success-cooldown");
-      return false;
+      return;
     }
     if (current - state.lastFailureAt < FAILURE_COOLDOWN_MS) {
       noteSuppression(sessionID, "failure-cooldown");
-      return false;
+      return;
     }
 
     inFlight.add(sessionID);
@@ -152,7 +139,7 @@ export function createRuntime(deps: RuntimeDeps): AutoCompactRuntime {
         thresholdTokens: COMPACT_THRESHOLD_TOKENS,
       });
       if (!snapshot || snapshot.effectiveTokens <= COMPACT_THRESHOLD_TOKENS) {
-        return false;
+        return;
       }
 
       if (!snapshot.providerID || !snapshot.modelID) {
@@ -165,7 +152,7 @@ export function createRuntime(deps: RuntimeDeps): AutoCompactRuntime {
           sessionID,
           effectiveTokens: snapshot.effectiveTokens,
         });
-        return false;
+        return;
       }
 
       state.lastAttemptAt = now();
@@ -176,14 +163,12 @@ export function createRuntime(deps: RuntimeDeps): AutoCompactRuntime {
         effectiveTokens: snapshot.effectiveTokens,
         thresholdTokens: COMPACT_THRESHOLD_TOKENS,
       });
-      return true;
     } catch (error) {
       state.lastFailureAt = now();
       deps.logger.log("error", "auto compaction failed", {
         sessionID,
         error: describeError(error),
       });
-      return false;
     } finally {
       inFlight.delete(sessionID);
     }
@@ -193,17 +178,17 @@ export function createRuntime(deps: RuntimeDeps): AutoCompactRuntime {
     try {
       const type = event?.type;
       if (type === "session.deleted") {
-        const deleted = event.properties?.sessionID;
+        const deleted = event.data?.sessionID;
         if (deleted) sessions.delete(deleted);
         return;
       }
 
       const isIdle =
         (typeof type === "string" && TURN_FINISHED_TYPES.has(type)) ||
-        (type === "session.status" && event.properties?.status?.type === "idle");
+        (type === "session.status" && event.data?.status?.type === "idle");
       if (!isIdle) return;
 
-      const sessionID = event.properties?.sessionID;
+      const sessionID = event.data?.sessionID;
       if (!sessionID) return;
       await evaluate(sessionID);
     } catch (error) {
@@ -212,45 +197,5 @@ export function createRuntime(deps: RuntimeDeps): AutoCompactRuntime {
     }
   }
 
-  async function sweep(): Promise<void> {
-    try {
-      const idle = await deps.ops.listIdleSessions?.();
-      if (!Array.isArray(idle)) return;
-      for (const sessionID of idle) {
-        if (typeof sessionID === "string" && sessionID.length > 0) {
-          await evaluate(sessionID);
-        }
-      }
-    } catch (error) {
-      // [log-review] warn downgraded from error: (1) a host without a session
-      // listing is a supported configuration; (2) the sweep is best-effort and
-      // live idle events still drive compaction, so error would be misleading;
-      // (3) triggers only on hosts whose listing call throws, impact is no
-      // startup sweep for already-idle sessions.
-      deps.logger.log("warn", "startup idle sweep deferred: host session listing unavailable", {
-        error: describeError(error),
-      });
-    }
-  }
-
-  function start(): void {
-    if (sweepTimer || typeof deps.ops.listIdleSessions !== "function") return;
-    sweepTimer = setTimeout(() => {
-      sweepTimer = undefined;
-      void sweep();
-    }, STARTUP_SWEEP_DELAY_MS);
-    const timer = sweepTimer;
-    // Do not keep the host process alive just for the sweep.
-    if (timer && typeof timer === "object" && "unref" in timer) {
-      (timer as { unref(): void }).unref();
-    }
-  }
-
-  function stop(): void {
-    if (!sweepTimer) return;
-    clearTimeout(sweepTimer);
-    sweepTimer = undefined;
-  }
-
-  return { onEvent, sweep, start, stop };
+  return { onEvent };
 }

@@ -1,8 +1,8 @@
 # opencode-auto-compact
 
-给 OpenCode 增加固定阈值的自动上下文压缩：会话空闲且上下文超过 200000 token 时，自动压缩该会话的上下文。
+给 OpenCode v2 增加固定阈值的自动上下文压缩：会话空闲且上下文超过 200000 token 时，自动压缩该会话的上下文。
 
-同时支持 OpenCode v1 与 v2。
+仅支持 OpenCode v2。
 
 读者：安装并使用插件的 OpenCode 用户。
 
@@ -45,8 +45,6 @@
 
 插件已发布到 npm：`opencode-auto-compact`。
 
-OpenCode v2：
-
 ```sh
 opencode plugin add opencode-auto-compact
 ```
@@ -59,21 +57,9 @@ opencode plugin add opencode-auto-compact
 }
 ```
 
-OpenCode v1：在 `opencode.json`（默认 `~/.config/opencode/opencode.json`，或项目配置）的 `plugin` 数组中加入：
-
-```json
-{
-  "plugin": ["opencode-auto-compact"]
-}
-```
-
-v1 启动时自动安装 npm 插件。v2 的配置项是 `plugins`（复数），v1 是 `plugin`（单数），两者不要混用。
-
 安装或修改配置后重启 OpenCode，插件在启动时加载。需要固定版本时写 `opencode-auto-compact@<版本>`，例如 `opencode-auto-compact@0.1.1`。
 
 ## 更新与卸载
-
-OpenCode v2：
 
 ```sh
 opencode plugin update opencode-auto-compact
@@ -83,21 +69,16 @@ opencode plugin update opencode-auto-compact
 opencode plugin remove opencode-auto-compact
 ```
 
-OpenCode v1：修改 `plugin` 数组中的版本或删除该项。
-
 更新和卸载后都需要重启 OpenCode。
 
 ## 验证
 
 1. 重启 OpenCode。
-2. 确认插件已登记在 `opencode.json`（默认 `${XDG_CONFIG_HOME:-$HOME/.config}/opencode/opencode.json`）中：
-
-   - v2：`plugins` 数组含 `opencode-auto-compact`。
-   - v1：`plugin` 数组含 `opencode-auto-compact`。
+2. 确认插件已登记在 `opencode.json`（默认 `${XDG_CONFIG_HOME:-$HOME/.config}/opencode/opencode.json`）的 `plugins` 数组中，含 `opencode-auto-compact`。
 
    `opencode plugin list` 依赖后台服务，不作为判据。
 
-3. 查看运行记录，每次启动新增一行 `auto-compact runtime activated`，`entry` 标注本次宿主代次：
+3. 查看运行记录，每次启动新增一行 `auto-compact runtime activated`，`entry` 为 `v2`：
 
    ```sh
    grep -c '"message":"auto-compact runtime activated"' \
@@ -106,7 +87,6 @@ OpenCode v1：修改 `plugin` 数组中的版本或删除该项。
 
    重启前后计数相差 1 表示插件只加载一次；同一次启动出现两行表示插件被重复加载。
    同一行 `thresholdTokens` 为本次生效阈值，应为 `200000`。
-   v1 启动日志中的 `failed to load plugin` 应为 0。
 
 4. 让任一长会话的上下文超过 200000 token，结束当前回合。多轮读不同内容才能累积上下文；
    反复读同一文件会被宿主去重，每轮增量只有数百 token。
@@ -130,6 +110,6 @@ ${XDG_STATE_HOME:-~/.local/state}/opencode-auto-compact/auto-compact.log
 
 ## 兼容性
 
-- OpenCode v1 与 v2 均可使用。
+- 仅支持 OpenCode v2。
 - 运行时只依赖 OpenCode 自身接口，没有第三方运行时依赖。
-- 单个入口同时服务 v1 与 v2，插件每进程只生效一次，不会重复触发压缩。
+- 插件每进程只生效一次，不会重复触发压缩。

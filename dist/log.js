@@ -1,11 +1,10 @@
 /**
- * Diagnostic log sink for hosts that expose no log service.
+ * Diagnostic log sink for OpenCode 2.x hosts.
  *
- * opencode 1.x hands plugins a log service (`app.log`). opencode 2.x does not:
- * the plugin context carries no log member, and lines written to stderr never
- * reach the host log file. Without a file sink the plugin is unobservable — an
- * inactive plugin and a correctly running one look identical, which is what hid
- * the first v2 regression.
+ * opencode 2.x exposes no host log endpoint: the plugin context carries no log
+ * member, and lines written to stderr never reach the host log file. Without a
+ * file sink the plugin is unobservable — an inactive plugin and a correctly
+ * running one look identical, which hid the first v2 regression.
  *
  * The sink writes `$XDG_STATE_HOME/opencode-auto-compact/auto-compact.log`
  * (default `~/.local/state/opencode-auto-compact/auto-compact.log`), rotating

@@ -5,21 +5,21 @@ import { claimActivation } from "./registry.js";
 import { createRuntime } from "./runtime.js";
 import { selectLatestSnapshot } from "./usage.js";
 /**
- * Reduce a host event to the runtime's event shape. 1.x payloads live under
- * `properties`; 2.x publishes the same fields under `data`.
+ * Reduce a host event to the runtime's event shape. OpenCode 2.x publishes
+ * event fields under `data`.
  */
 function normalizeEvent(raw) {
     if (!raw || typeof raw !== "object")
         return {};
     const record = raw;
-    const payload = record.properties ?? record.data;
+    const payload = record.data;
     const sessionID = typeof payload?.sessionID === "string" ? payload.sessionID : undefined;
     const statusType = payload?.status && typeof payload.status.type === "string" ? payload.status.type : undefined;
     return {
         ...(typeof record.type === "string" ? { type: record.type } : {}),
         ...(payload
             ? {
-                properties: {
+                data: {
                     ...(sessionID === undefined ? {} : { sessionID }),
                     ...(statusType === undefined ? {} : { status: { type: statusType } }),
                 },
@@ -69,9 +69,8 @@ function buildOps(session) {
             // compaction for the next step boundary, so only the id is needed.
             await session.compact({ sessionID });
         },
-        // No startup sweep: 2.x has no per-session status map. Finished turns
-        // arrive as `session.execution.*` terminal events (2.3.2 does not emit
-        // `session.idle`), which the runtime treats as idle transitions.
+        // Finished turns arrive as `session.execution.*` terminal events (2.3.2
+        // does not emit `session.idle`), which the runtime treats as idle transitions.
     };
 }
 function describeError(error) {
@@ -93,8 +92,8 @@ export const SUBSCRIBED_TYPES = [
     "session.deleted",
 ];
 /**
- * v2 server part. Subscribes to idle events and resolves to the cleanup
- * function expected by the v2 plugin contract.
+ * OpenCode v2 plugin setup part. Subscribes to idle events and resolves to the
+ * cleanup function expected by the v2 plugin contract.
  */
 export function setupV2(ctx) {
     const session = ctx?.session;
@@ -105,7 +104,7 @@ export function setupV2(ctx) {
         logger.log("info", "no session namespace in the plugin context; auto compaction stays inactive");
         return Promise.resolve(() => { });
     }
-    // Stay inert when the v1 entry already owns the process-wide runtime.
+    // Defense layer: a duplicate plugin load must not start a second runtime.
     const activation = claimActivation();
     if (!activation)
         return Promise.resolve(() => { });
@@ -153,13 +152,13 @@ export function setupV2(ctx) {
             try {
                 for await (const raw of stream) {
                     const event = normalizeEvent(raw);
-                    const status = event.properties?.status?.type ?? null;
-                    const eventKey = `${event.type ?? ""}|${event.properties?.sessionID ?? ""}|${status ?? ""}`;
+                    const status = event.data?.status?.type ?? null;
+                    const eventKey = `${event.type ?? ""}|${event.data?.sessionID ?? ""}|${status ?? ""}`;
                     if (eventKey !== lastEventKey) {
                         lastEventKey = eventKey;
                         logger.log("info", "host event received", {
                             type: event.type ?? null,
-                            sessionID: event.properties?.sessionID ?? null,
+                            sessionID: event.data?.sessionID ?? null,
                             status,
                             pid: process.pid,
                         });
@@ -182,7 +181,6 @@ export function setupV2(ctx) {
     }
     return Promise.resolve(() => {
         controller.abort();
-        runtime.stop();
         activation.release();
     });
 }

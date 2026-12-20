@@ -1,4 +1,4 @@
-/** Stable identifier used by both the v1 and the v2 entrypoint. */
+/** Stable identifier for the OpenCode v2 plugin entrypoint. */
 export const PLUGIN_ID = "opencode-auto-compact";
 /**
  * Fixed context threshold, in tokens.
@@ -31,6 +31,4 @@ export const ATTEMPT_COOLDOWN_MS = 60_000;
 export const SUCCESS_COOLDOWN_MS = 60_000;
 /** Gap kept after a failed compaction before another attempt is allowed. */
 export const FAILURE_COOLDOWN_MS = 60_000;
-/** Delay before the startup sweep, so the host finishes loading the session. */
-export const STARTUP_SWEEP_DELAY_MS = 1_000;
 //# sourceMappingURL=constants.js.map

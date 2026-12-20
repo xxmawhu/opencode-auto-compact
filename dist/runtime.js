@@ -1,4 +1,4 @@
-import { ATTEMPT_COOLDOWN_MS, COMPACT_THRESHOLD_TOKENS, FAILURE_COOLDOWN_MS, IDLE_DEBOUNCE_MS, STARTUP_SWEEP_DELAY_MS, SUCCESS_COOLDOWN_MS, } from "./constants.js";
+import { ATTEMPT_COOLDOWN_MS, COMPACT_THRESHOLD_TOKENS, FAILURE_COOLDOWN_MS, IDLE_DEBOUNCE_MS, SUCCESS_COOLDOWN_MS, } from "./constants.js";
 /**
  * Event types that mean "the turn finished, the session is no longer working".
  *
@@ -22,7 +22,6 @@ export function createRuntime(deps) {
     const now = deps.now ?? Date.now;
     const sessions = new Map();
     const inFlight = new Set();
-    let sweepTimer;
     function stateOf(sessionID) {
         const existing = sessions.get(sessionID);
         if (existing)
@@ -43,34 +42,31 @@ export function createRuntime(deps) {
         // the distinction the first v2 regression left invisible.
         deps.logger.log("info", "turn-end signal suppressed", { sessionID, reason });
     }
-    /**
-     * Evaluate one idle session and compact it only when the fixed threshold is
-     * exceeded. Returns the compacted flag for tests and the startup sweep.
-     */
+    /** Evaluate one idle session and compact it only when the threshold is exceeded. */
     async function evaluate(sessionID) {
         const current = now();
         const state = stateOf(sessionID);
         // Every turn-end signal for the same turn describes one idle transition.
         if (current - state.lastCheckAt < IDLE_DEBOUNCE_MS) {
             noteSuppression(sessionID, "debounce");
-            return false;
+            return;
         }
         state.lastCheckAt = current;
         if (inFlight.has(sessionID)) {
             noteSuppression(sessionID, "in-flight");
-            return false;
+            return;
         }
         if (current - state.lastAttemptAt < ATTEMPT_COOLDOWN_MS) {
             noteSuppression(sessionID, "attempt-cooldown");
-            return false;
+            return;
         }
         if (current - state.lastSuccessAt < SUCCESS_COOLDOWN_MS) {
             noteSuppression(sessionID, "success-cooldown");
-            return false;
+            return;
         }
         if (current - state.lastFailureAt < FAILURE_COOLDOWN_MS) {
             noteSuppression(sessionID, "failure-cooldown");
-            return false;
+            return;
         }
         inFlight.add(sessionID);
         try {
@@ -84,7 +80,7 @@ export function createRuntime(deps) {
                 thresholdTokens: COMPACT_THRESHOLD_TOKENS,
             });
             if (!snapshot || snapshot.effectiveTokens <= COMPACT_THRESHOLD_TOKENS) {
-                return false;
+                return;
             }
             if (!snapshot.providerID || !snapshot.modelID) {
                 // [log-review] warn downgraded from error: (1) older hosts may omit model
@@ -96,7 +92,7 @@ export function createRuntime(deps) {
                     sessionID,
                     effectiveTokens: snapshot.effectiveTokens,
                 });
-                return false;
+                return;
             }
             state.lastAttemptAt = now();
             await deps.ops.compact(sessionID, snapshot);
@@ -106,7 +102,6 @@ export function createRuntime(deps) {
                 effectiveTokens: snapshot.effectiveTokens,
                 thresholdTokens: COMPACT_THRESHOLD_TOKENS,
             });
-            return true;
         }
         catch (error) {
             state.lastFailureAt = now();
@@ -114,7 +109,6 @@ export function createRuntime(deps) {
                 sessionID,
                 error: describeError(error),
             });
-            return false;
         }
         finally {
             inFlight.delete(sessionID);
@@ -124,16 +118,16 @@ export function createRuntime(deps) {
         try {
             const type = event?.type;
             if (type === "session.deleted") {
-                const deleted = event.properties?.sessionID;
+                const deleted = event.data?.sessionID;
                 if (deleted)
                     sessions.delete(deleted);
                 return;
             }
             const isIdle = (typeof type === "string" && TURN_FINISHED_TYPES.has(type)) ||
-                (type === "session.status" && event.properties?.status?.type === "idle");
+                (type === "session.status" && event.data?.status?.type === "idle");
             if (!isIdle)
                 return;
-            const sessionID = event.properties?.sessionID;
+            const sessionID = event.data?.sessionID;
             if (!sessionID)
                 return;
             await evaluate(sessionID);
@@ -143,47 +137,6 @@ export function createRuntime(deps) {
             deps.logger.log("error", "event handling failed", { error: describeError(error) });
         }
     }
-    async function sweep() {
-        try {
-            const idle = await deps.ops.listIdleSessions?.();
-            if (!Array.isArray(idle))
-                return;
-            for (const sessionID of idle) {
-                if (typeof sessionID === "string" && sessionID.length > 0) {
-                    await evaluate(sessionID);
-                }
-            }
-        }
-        catch (error) {
-            // [log-review] warn downgraded from error: (1) a host without a session
-            // listing is a supported configuration; (2) the sweep is best-effort and
-            // live idle events still drive compaction, so error would be misleading;
-            // (3) triggers only on hosts whose listing call throws, impact is no
-            // startup sweep for already-idle sessions.
-            deps.logger.log("warn", "startup idle sweep deferred: host session listing unavailable", {
-                error: describeError(error),
-            });
-        }
-    }
-    function start() {
-        if (sweepTimer || typeof deps.ops.listIdleSessions !== "function")
-            return;
-        sweepTimer = setTimeout(() => {
-            sweepTimer = undefined;
-            void sweep();
-        }, STARTUP_SWEEP_DELAY_MS);
-        const timer = sweepTimer;
-        // Do not keep the host process alive just for the sweep.
-        if (timer && typeof timer === "object" && "unref" in timer) {
-            timer.unref();
-        }
-    }
-    function stop() {
-        if (!sweepTimer)
-            return;
-        clearTimeout(sweepTimer);
-        sweepTimer = undefined;
-    }
-    return { onEvent, sweep, start, stop };
+    return { onEvent };
 }
 //# sourceMappingURL=runtime.js.map

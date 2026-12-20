@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { COMPACT_THRESHOLD_TOKENS } from "../dist/constants.js";
 import { createFileLogger } from "../dist/log.js";
 import { createRuntime } from "../dist/runtime.js";
-import hybrid from "../dist/index.js";
+import plugin from "../dist/index.js";
 import { readMessageTokens, selectLatestSnapshot } from "../dist/usage.js";
 
 const BASE_NOW = 1_000_000;
@@ -35,13 +35,6 @@ function createHarness(options = {}) {
       if (options.failCompact) throw new Error("compaction exploded");
       compactCalls.push({ sessionID, snap });
     },
-    ...(options.listIdleSessions
-      ? {
-          async listIdleSessions() {
-            return options.listIdleSessions;
-          },
-        }
-      : {}),
   };
   const runtime = createRuntime({
     ops,
@@ -52,15 +45,15 @@ function createHarness(options = {}) {
 }
 
 function idleEvent(sessionID = "ses_1") {
-  return { type: "session.idle", properties: { sessionID } };
+  return { type: "session.idle", data: { sessionID } };
 }
 
 function statusIdleEvent(sessionID = "ses_1") {
-  return { type: "session.status", properties: { sessionID, status: { type: "idle" } } };
+  return { type: "session.status", data: { sessionID, status: { type: "idle" } } };
 }
 
 function executionSucceededEvent(sessionID = "ses_1") {
-  return { type: "session.execution.succeeded", properties: { sessionID } };
+  return { type: "session.execution.succeeded", data: { sessionID } };
 }
 
 test("a finished execution counts as idle on hosts that publish no session.idle", async () => {
@@ -72,7 +65,7 @@ test("a finished execution counts as idle on hosts that publish no session.idle"
 
   for (const type of ["session.execution.failed", "session.execution.interrupted"]) {
     const other = createHarness();
-    await other.runtime.onEvent({ type, properties: { sessionID: "ses_1" } });
+    await other.runtime.onEvent({ type, data: { sessionID: "ses_1" } });
     assert.equal(other.compactCalls.length, 1, `${type} must be treated as a finished turn`);
   }
 });
@@ -121,7 +114,7 @@ test("a finished execution counts as an idle transition on 2.x hosts", async () 
     "session.execution.interrupted",
   ]) {
     const harness = createHarness();
-    await harness.runtime.onEvent({ type, properties: { sessionID: "ses_1" } });
+    await harness.runtime.onEvent({ type, data: { sessionID: "ses_1" } });
     assert.equal(harness.compactCalls.length, 1, `${type} must count as idle`);
   }
 });
@@ -130,18 +123,18 @@ test("a running execution does not count as idle", async () => {
   const harness = createHarness();
   await harness.runtime.onEvent({
     type: "session.execution.started",
-    properties: { sessionID: "ses_1" },
+    data: { sessionID: "ses_1" },
   });
-  await harness.runtime.onEvent({ type: "session.step.ended", properties: { sessionID: "ses_1" } });
+  await harness.runtime.onEvent({ type: "session.step.ended", data: { sessionID: "ses_1" } });
   assert.equal(harness.compactCalls.length, 0);
 });
 
 test("non-idle events are ignored", async () => {
   const harness = createHarness();
-  await harness.runtime.onEvent({ type: "message.updated", properties: { sessionID: "ses_1" } });
+  await harness.runtime.onEvent({ type: "message.updated", data: { sessionID: "ses_1" } });
   await harness.runtime.onEvent({
     type: "session.status",
-    properties: { sessionID: "ses_1", status: { type: "busy" } },
+    data: { sessionID: "ses_1", status: { type: "busy" } },
   });
   assert.equal(harness.compactCalls.length, 0);
 });
@@ -167,33 +160,7 @@ test("compaction failures never escape and honour the failure cooldown", async (
   assert.equal(harness.logs.filter((entry) => entry.level === "error").length, 2);
 });
 
-test("the startup sweep only touches sessions the host reports as idle", async () => {
-  const harness = createHarness({ listIdleSessions: ["ses_1", "ses_2"] });
-  await harness.runtime.sweep();
-  assert.deepEqual(
-    harness.compactCalls.map((call) => call.sessionID),
-    ["ses_1", "ses_2"],
-  );
-});
-
-test("assistant prompt size is input plus cache read (v1 message shape)", () => {
-  const entry = {
-    info: {
-      role: "assistant",
-      providerID: "p",
-      modelID: "m",
-      tokens: { input: 140_000, output: 9_999, cache: { read: 60_000 } },
-    },
-  };
-  assert.equal(readMessageTokens(entry), 200_000);
-  assert.deepEqual(selectLatestSnapshot([entry]), {
-    effectiveTokens: 200_000,
-    providerID: "p",
-    modelID: "m",
-  });
-});
-
-test("assistant prompt size is input plus cache read (v2 flat message shape)", () => {
+test("assistant prompt size is input plus cache read (flat message shape)", () => {
   const entry = {
     id: "msg_1",
     type: "assistant",
@@ -226,21 +193,15 @@ test("a streaming assistant message without token data is skipped", () => {
 test("the newest assistant message wins and user messages are skipped", () => {
   const messages = [
     {
-      info: {
-        role: "assistant",
-        tokens: { input: 10, cache: { read: 10 } },
-        providerID: "p",
-        modelID: "m",
-      },
+      type: "assistant",
+      model: { id: "m", providerID: "p" },
+      tokens: { input: 10, cache: { read: 10 } },
     },
-    { info: { role: "user" } },
+    { type: "user" },
     {
-      info: {
-        role: "assistant",
-        tokens: { input: 250_000, cache: { read: 1_000 } },
-        providerID: "p2",
-        modelID: "m2",
-      },
+      type: "assistant",
+      model: { id: "m2", providerID: "p2" },
+      tokens: { input: 250_000, cache: { read: 1_000 } },
     },
   ];
   assert.deepEqual(selectLatestSnapshot(messages), {
@@ -254,12 +215,9 @@ test("unwraps SDK responses that nest the payload under data", () => {
   const messages = {
     data: [
       {
-        info: {
-          role: "assistant",
-          tokens: { input: 201_000, cache: { read: 0 } },
-          providerID: "p",
-          modelID: "m",
-        },
+        type: "assistant",
+        model: { id: "m", providerID: "p" },
+        tokens: { input: 201_000, cache: { read: 0 } },
       },
     ],
   };
@@ -269,19 +227,6 @@ test("unwraps SDK responses that nest the payload under data", () => {
 function fakeClient() {
   return {
     session: {
-      // opencode 1.x surface.
-      async messages() {
-        return { data: [] };
-      },
-      async summarize() {
-        return true;
-      },
-      async status() {
-        return { data: {} };
-      },
-      async list() {
-        return { data: [] };
-      },
       // opencode 2.x surface.
       async context() {
         return [];
@@ -293,33 +238,32 @@ function fakeClient() {
   };
 }
 
-test("the default export satisfies both host contracts", () => {
-  // opencode2 requires an object with id + setup; opencode 1.x calls server().
-  assert.equal(typeof hybrid.id, "string");
-  assert.ok(hybrid.id.length > 0);
-  assert.equal(typeof hybrid.setup, "function");
-  assert.equal(typeof hybrid.server, "function");
+test("the default export satisfies the v2 host contract", () => {
+  // opencode 2.x requires an object with id + setup and no legacy server hook.
+  assert.equal(typeof plugin.id, "string");
+  assert.ok(plugin.id.length > 0);
+  assert.equal(typeof plugin.setup, "function");
+  assert.equal("server" in plugin, false);
 });
 
-test("the v1 and v2 entries share one process-wide runtime", async () => {
-  const first = await hybrid.server({ client: fakeClient() });
-  assert.equal(typeof first.dispose, "function");
+test("duplicate setup shares one process-wide runtime and cleanup releases it", async () => {
+  const first = await plugin.setup({ session: fakeClient().session });
+  assert.equal(typeof first, "function");
 
-  // The second entry must stay inert instead of starting a second runtime.
-  assert.deepEqual(await hybrid.server({ client: fakeClient() }), {});
-  const v2Cleanup = await hybrid.setup({ session: fakeClient().session });
-  v2Cleanup();
+  // The duplicate load must stay inert instead of starting a second runtime.
+  const duplicateCleanup = await plugin.setup({ session: fakeClient().session });
+  duplicateCleanup();
 
-  await first.dispose();
+  first();
 
-  // Releasing the claim lets the next load become active again.
-  const reloaded = await hybrid.server({ client: fakeClient() });
-  assert.equal(typeof reloaded.dispose, "function");
-  await reloaded.dispose();
+  // Releasing the claim lets a later setup become active again.
+  const reloaded = await plugin.setup({ session: fakeClient().session });
+  assert.equal(typeof reloaded, "function");
+  reloaded();
 });
 
-test("v2 setup resolves to a cleanup function", async () => {
-  const cleanup = await hybrid.setup({ app: captureApp().app });
+test("plugin setup resolves to a cleanup function", async () => {
+  const cleanup = await plugin.setup({ app: captureApp().app });
   assert.equal(typeof cleanup, "function");
   cleanup();
 });
@@ -440,7 +384,7 @@ test("v2 compacts a finished turn through session.context and session.compact", 
     logs,
   });
 
-  const cleanup = await hybrid.setup(ctx);
+  const cleanup = await plugin.setup(ctx);
   assert.ok(
     subscribeCalls[0].types.includes("session.execution.succeeded"),
     "a 2.x host never publishes session.idle; the turn-end event must be subscribed",
@@ -467,7 +411,7 @@ test("v2 leaves an idle session under the fixed threshold alone", async () => {
   const logs = [];
   const { ctx, contextCalls, compactCalls } = v2Context({ tokens: 39_990, events, logs });
 
-  const cleanup = await hybrid.setup(ctx);
+  const cleanup = await plugin.setup(ctx);
   events.push({ type: "session.idle", data: { sessionID: "ses_v2" } });
   await until(() => contextCalls.length === 1, "v2 snapshot read");
   await new Promise((resolve) => setTimeout(resolve, 20));
@@ -481,7 +425,7 @@ test("v2 records its own log file when the host exposes no app.log", async () =>
   const previous = process.env.XDG_STATE_HOME;
   process.env.XDG_STATE_HOME = stateHome;
   try {
-    const cleanup = await hybrid.setup(undefined);
+    const cleanup = await plugin.setup(undefined);
     cleanup();
 
     const file = join(stateHome, "opencode-auto-compact", "auto-compact.log");
@@ -551,29 +495,28 @@ test("the file logger falls back to stderr when the state dir is unwritable", ()
   );
 });
 
-test("activation is logged exactly once per process across both entries", async () => {
+test("activation is logged exactly once per process across setup calls", async () => {
   const { app, logs } = captureApp();
-  const first = await hybrid.server({ client: { ...fakeClient(), app } });
-  // The second entry stays inert and must not log a second activation.
-  assert.deepEqual(await hybrid.server({ client: { ...fakeClient(), app } }), {});
-  const cleanup = await hybrid.setup({ session: fakeClient().session, app });
-  cleanup();
+  const firstCleanup = await plugin.setup({ session: fakeClient().session, app });
+  // The duplicate setup stays inert and must not log a second activation.
+  const duplicateCleanup = await plugin.setup({ session: fakeClient().session, app });
+  duplicateCleanup();
 
   const activations = logs.filter((entry) => entry.message === "auto-compact runtime activated");
   assert.equal(activations.length, 1);
 
-  await first.dispose();
+  firstCleanup();
 });
 
 test("v2 setup uses INFO for design-internal degradations", async () => {
   const withoutSession = captureApp();
-  const cleanup = await hybrid.setup({ app: withoutSession.app });
+  const cleanup = await plugin.setup({ app: withoutSession.app });
   cleanup();
   assert.equal(withoutSession.logs.length, 1);
   assert.equal(withoutSession.logs[0].level, "info");
 
   const withoutSubscribe = captureApp();
-  const active = await hybrid.setup({
+  const active = await plugin.setup({
     session: fakeClient().session,
     app: withoutSubscribe.app,
   });
@@ -596,7 +539,7 @@ test("v2 setup survives a host that throws on subscribe", async () => {
     },
   };
 
-  const cleanup = await hybrid.setup(ctx);
+  const cleanup = await plugin.setup(ctx);
   assert.equal(typeof cleanup, "function");
   const failures = logs.filter((entry) => entry.level === "error");
   assert.equal(failures.length, 1);
@@ -609,7 +552,7 @@ test("v2 records received events and the skipped duplicate turn-end signal", asy
   const logs = [];
   const { ctx, contextCalls } = v2Context({ tokens: 210_000, events, logs });
 
-  const cleanup = await hybrid.setup(ctx);
+  const cleanup = await plugin.setup(ctx);
   events.push({ type: "session.execution.succeeded", data: { sessionID: "ses_v2" } });
   events.push({ type: "session.execution.succeeded", data: { sessionID: "ses_v2" } });
   await until(() => contextCalls.length === 1, "v2 snapshot read");

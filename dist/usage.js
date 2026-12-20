@@ -5,11 +5,8 @@
  * given: uncached input tokens plus cached prompt tokens. Output tokens are not
  * part of the prompt that was sent, so they are excluded.
  *
- * Two host generations report the same numbers in different shapes:
- *   - opencode 1.x wraps the message in `info` and names the model fields
- *     `info.providerID` / `info.modelID`.
- *   - opencode 2.x returns flat messages, keyed by `type` and carrying
- *     `model.id` / `model.providerID` (verified against opencode 2.3.2).
+ * OpenCode 2.x returns flat messages, keyed by `type` and carrying
+ * `model.id` / `model.providerID` (verified against opencode 2.3.2).
  */
 function toCount(value) {
     if (typeof value !== "number" || !Number.isFinite(value) || value < 0)
@@ -25,19 +22,6 @@ function snapshotOf(entry) {
     if (!entry || typeof entry !== "object")
         return null;
     const record = entry;
-    const info = record.info;
-    if (info) {
-        if (info.role !== "assistant" || !info.tokens)
-            return null;
-        const effectiveTokens = promptTokens(info.tokens);
-        if (effectiveTokens <= 0)
-            return null;
-        return {
-            effectiveTokens,
-            providerID: typeof info.providerID === "string" ? info.providerID : "",
-            modelID: typeof info.modelID === "string" ? info.modelID : "",
-        };
-    }
     if (record.type !== "assistant" || !record.tokens)
         return null;
     const effectiveTokens = promptTokens(record.tokens);
@@ -50,8 +34,8 @@ function snapshotOf(entry) {
         modelID: typeof model?.id === "string" ? model.id : "",
     };
 }
-/** Unwrap the SDK response shape `T | { data: T }` used across host versions. */
-export function unwrap(value) {
+/** Unwrap the SDK response shape `T | { data: T }`. */
+function unwrap(value) {
     if (value === null || value === undefined)
         return undefined;
     if (typeof value === "object" && "data" in value) {

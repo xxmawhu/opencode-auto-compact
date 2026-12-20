@@ -6,13 +6,10 @@ import { createRuntime, type CompactOps, type LogLevel, type RuntimeLogger } fro
 import { selectLatestSnapshot, type TokenSnapshot } from "./usage.js";
 
 /**
- * Structural view of the opencode 2.x plugin context.
+ * Structural view of the OpenCode 2.x plugin context.
  *
- * 2.x exposes the session namespace as `context` (stored messages), `compact`
- * (request compaction) and `list`. The 1.x-style members this file used to
- * probe — `messages`, `summarize`, `status` — do not exist there, which is why
- * the v2 entry stayed inert: every probe returned undefined and the runtime saw
- * "no token data" forever.
+ * 2.x exposes the session namespace as `context` (stored messages) and
+ * `compact` (request compaction).
  */
 export interface V2Session {
   context?(input: { sessionID: string }): Promise<unknown>;
@@ -38,30 +35,27 @@ export interface V2Context {
   session?: V2Session;
   app?: V2App;
   event?: V2EventStream;
-  location?: { directory?: string };
-  directory?: string;
 }
 
 interface NormalizedEvent {
   type?: string;
-  properties?: {
+  data?: {
     sessionID?: string;
     status?: { type?: string };
   };
 }
 
 /**
- * Reduce a host event to the runtime's event shape. 1.x payloads live under
- * `properties`; 2.x publishes the same fields under `data`.
+ * Reduce a host event to the runtime's event shape. OpenCode 2.x publishes
+ * event fields under `data`.
  */
 function normalizeEvent(raw: unknown): NormalizedEvent {
   if (!raw || typeof raw !== "object") return {};
   const record = raw as {
     type?: unknown;
-    properties?: { sessionID?: unknown; status?: { type?: unknown } };
     data?: { sessionID?: unknown; status?: { type?: unknown } };
   };
-  const payload = record.properties ?? record.data;
+  const payload = record.data;
   const sessionID = typeof payload?.sessionID === "string" ? payload.sessionID : undefined;
   const statusType =
     payload?.status && typeof payload.status.type === "string" ? payload.status.type : undefined;
@@ -70,7 +64,7 @@ function normalizeEvent(raw: unknown): NormalizedEvent {
     ...(typeof record.type === "string" ? { type: record.type } : {}),
     ...(payload
       ? {
-          properties: {
+          data: {
             ...(sessionID === undefined ? {} : { sessionID }),
             ...(statusType === undefined ? {} : { status: { type: statusType } }),
           },
@@ -126,9 +120,8 @@ function buildOps(session: V2Session): CompactOps {
       await session.compact({ sessionID });
     },
 
-    // No startup sweep: 2.x has no per-session status map. Finished turns
-    // arrive as `session.execution.*` terminal events (2.3.2 does not emit
-    // `session.idle`), which the runtime treats as idle transitions.
+    // Finished turns arrive as `session.execution.*` terminal events (2.3.2
+    // does not emit `session.idle`), which the runtime treats as idle transitions.
   };
 }
 
@@ -153,8 +146,8 @@ export const SUBSCRIBED_TYPES = [
 ];
 
 /**
- * v2 server part. Subscribes to idle events and resolves to the cleanup
- * function expected by the v2 plugin contract.
+ * OpenCode v2 plugin setup part. Subscribes to idle events and resolves to the
+ * cleanup function expected by the v2 plugin contract.
  */
 export function setupV2(ctx: V2Context | undefined): Promise<() => void> {
   const session = ctx?.session;
@@ -169,7 +162,7 @@ export function setupV2(ctx: V2Context | undefined): Promise<() => void> {
     return Promise.resolve(() => {});
   }
 
-  // Stay inert when the v1 entry already owns the process-wide runtime.
+  // Defense layer: a duplicate plugin load must not start a second runtime.
   const activation = claimActivation();
   if (!activation) return Promise.resolve(() => {});
 
@@ -222,13 +215,13 @@ export function setupV2(ctx: V2Context | undefined): Promise<() => void> {
       try {
         for await (const raw of stream) {
           const event = normalizeEvent(raw);
-          const status = event.properties?.status?.type ?? null;
-          const eventKey = `${event.type ?? ""}|${event.properties?.sessionID ?? ""}|${status ?? ""}`;
+          const status = event.data?.status?.type ?? null;
+          const eventKey = `${event.type ?? ""}|${event.data?.sessionID ?? ""}|${status ?? ""}`;
           if (eventKey !== lastEventKey) {
             lastEventKey = eventKey;
             logger.log("info", "host event received", {
               type: event.type ?? null,
-              sessionID: event.properties?.sessionID ?? null,
+              sessionID: event.data?.sessionID ?? null,
               status,
               pid: process.pid,
             });
@@ -250,7 +243,6 @@ export function setupV2(ctx: V2Context | undefined): Promise<() => void> {
 
   return Promise.resolve(() => {
     controller.abort();
-    runtime.stop();
     activation.release();
   });
 }
