@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  stage:
+  publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -31,5 +31,7 @@ jobs:
         run: |
           VERSION="$(node -p "JSON.parse(require('fs').readFileSync('package.json', 'utf8')).version")"
           test "${GITHUB_REF_NAME}" = "v${VERSION}"
-      - name: Stage package for npm approval
-        run: npm stage publish --access public
+      # Direct publish via npm Trusted Publishing (OIDC). The package's
+      # Trusted Publisher configuration must allow `npm publish`.
+      - name: Publish package
+        run: npm publish --access public
