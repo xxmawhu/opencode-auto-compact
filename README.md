@@ -43,55 +43,59 @@
 
 ## 安装
 
-安装方式是把插件文件复制到 OpenCode 配置目录。
+插件已发布到 npm：`opencode-auto-compact`。
+
+OpenCode v2：
 
 ```sh
-git clone https://github.com/xxmawhu/opencode-auto-compact.git
-cd opencode-auto-compact
-bash install.sh
+opencode plugin add opencode-auto-compact
 ```
 
-克隆使用 HTTPS，匿名只读，不需要 GitHub 账号、SSH 密钥或仓库访问权限。
+该命令把插件加入全局配置 `opencode.json`（默认 `~/.config/opencode/opencode.json`）的 `plugins` 数组。也可以手动编辑：
 
-默认目标目录是 `${XDG_CONFIG_HOME:-$HOME/.config}/opencode`。需要换目录时设置 `OPENCODE_CONFIG_DIR`：
-
-```sh
-OPENCODE_CONFIG_DIR=/path/to/opencode bash install.sh
+```json
+{
+  "plugins": ["opencode-auto-compact"]
+}
 ```
 
-安装脚本只复制文件，不构建、不联网、不改 `opencode.json`。重复执行会覆盖旧副本。
+OpenCode v1：在 `opencode.json`（默认 `~/.config/opencode/opencode.json`，或项目配置）的 `plugin` 数组中加入：
 
-安装后重启 OpenCode，插件在启动时加载。
+```json
+{
+  "plugin": ["opencode-auto-compact"]
+}
+```
 
-安装布局固定：扫描目录里只有一个入口 `plugin/opencode-auto-compact-<build-id>.ts`，共享实现位于 OpenCode 扫描目录之外的 `opencode-auto-compact-lib/`。入口文件名与实现目录都按构建内容寻址：每次安装把实现写入 `opencode-auto-compact-lib/lib-<build-id>/`，在 `opencode-auto-compact-lib/build-id` 记录当前版本，并把入口写成带同一 build-id 的新文件名，旧的入口与实现目录随之删除。宿主按解析后的 URL 缓存 ES 模块，入口与实现换名后重载才真正执行新代码；生效阈值见启动日志 `thresholdTokens`。启动日志不会出现 `failed to load plugin` 告警；插件在同一进程只生效一次，不会重复触发压缩。安装脚本会清理旧版本遗留的 `plugins/opencode-auto-compact.ts` 与旧入口名，避免宿主重复加载。
+v1 启动时自动安装 npm 插件。v2 的配置项是 `plugins`（复数），v1 是 `plugin`（单数），两者不要混用。
+
+安装或修改配置后重启 OpenCode，插件在启动时加载。需要固定版本时写 `opencode-auto-compact@<版本>`，例如 `opencode-auto-compact@0.1.1`。
 
 ## 更新与卸载
 
+OpenCode v2：
+
 ```sh
-git pull
-bash install.sh
+opencode plugin update opencode-auto-compact
 ```
 
 ```sh
-bash install.sh --uninstall
+opencode plugin remove opencode-auto-compact
 ```
 
-更新和卸载后都需要重启 OpenCode；未重启时宿主热重载若重新扫描 `plugin/`，也会按新入口文件名加载新构建。
+OpenCode v1：修改 `plugin` 数组中的版本或删除该项。
+
+更新和卸载后都需要重启 OpenCode。
 
 ## 验证
 
 1. 重启 OpenCode。
-2. 确认扫描目录只有一个入口文件（文件名带 build id）：
+2. 确认插件已登记在 `opencode.json`（默认 `${XDG_CONFIG_HOME:-$HOME/.config}/opencode/opencode.json`）中：
 
-   ```sh
-   ls "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/plugin/opencode-auto-compact"-*.ts
-   ls "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/plugin" | grep -c '^opencode-auto-compact'
-   ```
+   - v2：`plugins` 数组含 `opencode-auto-compact`。
+   - v1：`plugin` 数组含 `opencode-auto-compact`。
 
-   第一条列出唯一入口，第二条计数应为 1。
-
-   v1 还可在 `opencode debug info` 的 `plugins:` 列表中核对。v2 已移除 `debug info` 子命令，
-   改按第 3 步的运行记录核对；`opencode plugin list` 依赖后台服务，不作为判据。
+   `opencode plugin list` 依赖后台服务，不作为判据。
 
 3. 查看运行记录，每次启动新增一行 `auto-compact runtime activated`，`entry` 标注本次宿主代次：
 
@@ -100,8 +104,8 @@ bash install.sh --uninstall
      "${XDG_STATE_HOME:-$HOME/.local/state}/opencode-auto-compact/auto-compact.log"
    ```
 
-   重启前后计数相差 1 表示入口只加载一次；同一次启动出现两行表示入口被重复加载。
-   同一行 `thresholdTokens` 为本次生效阈值，安装新副本后该值应随之变化。
+   重启前后计数相差 1 表示插件只加载一次；同一次启动出现两行表示插件被重复加载。
+   同一行 `thresholdTokens` 为本次生效阈值，应为 `200000`。
    v1 启动日志中的 `failed to load plugin` 应为 0。
 
 4. 让任一长会话的上下文超过 200000 token，结束当前回合。多轮读不同内容才能累积上下文；

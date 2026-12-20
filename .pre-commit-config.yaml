@@ -40,14 +40,6 @@ repos:
         always_run: true
         stages: [pre-commit]
 
-      - id: post-merge-tests
-        name: post-merge hook tests
-        entry: node --test tests/post-merge-hook.test.mjs
-        language: system
-        pass_filenames: false
-        always_run: true
-        stages: [pre-commit]
-
       - id: verify-gate-tests
         name: verification gate tests
         entry: node --test tests/verify-get-task-log-shards.test.mjs
@@ -80,14 +72,3 @@ repos:
         language: system
         types: [shell]
         stages: [pre-commit]
-
-  # --- post-merge: 拉取后自动复制插件到 OpenCode 配置目录 ---
-  - repo: local
-    hooks:
-      - id: post-merge
-        name: post-merge install
-        entry: bash scripts/post-merge-hook.sh
-        language: system
-        pass_filenames: false
-        always_run: true
-        stages: [post-merge]

@@ -1,10 +1,9 @@
 /**
  * Process-wide activation guard.
  *
- * install.sh ships a single entry in `plugin/`, which both host generations
+ * The npm package exposes a single plugin entry, which both host generations
  * load exactly once. This guard is a defense layer, not the primary mechanism:
- * if the entry is ever copied into two scan locations, the host would evaluate
- * it twice, which would create two runtimes, two idle subscriptions and two
+ * if the package were ever registered twice, the host would evaluate it twice, which would create two runtimes, two idle subscriptions and two
  * summarize calls per idle session. The claim stops the second activation.
  *
  * The claim lives on `globalThis` rather than in a module-level variable so it

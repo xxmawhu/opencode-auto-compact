@@ -5,7 +5,7 @@ node_modules/
 coverage/
 *.tsbuildinfo
 
-# dist/ is committed: install.sh copies the built plugin without a build step
+# dist/ is committed: the npm package ships the built plugin without a build step
 
 # 运行时目录（不进入版本控制）
 issues/
@@ -20,7 +20,7 @@ tmp-issues/
 # 日志巡检产物（日报告 + 状态 + 明细，运行时生成）
 /audit/
 
-# 测试产物（install.sh 沙箱目录）
+# 测试产物（tests/.tmp* 沙箱目录）
 tests/.tmp*/
 
 # 项目根禁止任何形态 AGENTS.md（软链/实体/断链/目录），规则唯一来源 ~/.config/opencode/AGENTS.md

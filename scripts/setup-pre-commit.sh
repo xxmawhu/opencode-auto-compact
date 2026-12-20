@@ -84,14 +84,8 @@ main() {
   fi
   log pass "pre-commit install finished (backend=${BACKEND_DESC})"
 
-  if ! "${BACKEND[@]}" install --hook-type post-merge >>"${LOG_FILE}" 2>&1; then
-    die "pre-commit install --hook-type post-merge failed (backend=${BACKEND_DESC})"
-  fi
-  log pass "post-merge hook installed (backend=${BACKEND_DESC})"
-
   log info "stage:verify begin"
   [[ -x "${SCRIPT_DIR}/.git/hooks/pre-commit" ]] || die "missing or non-executable .git/hooks/pre-commit"
-  [[ -x "${SCRIPT_DIR}/.git/hooks/post-merge" ]] || die "missing or non-executable .git/hooks/post-merge"
   has_precommit_marker "${SCRIPT_DIR}/.git/hooks/pre-commit" ||
     die ".git/hooks/pre-commit is not managed by pre-commit"
   log pass "hooks verified"
