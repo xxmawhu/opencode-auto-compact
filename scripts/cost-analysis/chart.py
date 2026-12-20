@@ -1,4 +1,4 @@
-"""Single-line chart of average cost per request against the threshold.
+"""Cost charts for the threshold study.
 
 DESIGN BACKGROUND:
   The reader has to pick one compaction threshold. The figure shows the full
@@ -90,6 +90,48 @@ def draw_cost(points: list[CostPoint], chart: Path) -> None:
     ax.grid(axis="both", color="#dddddd", linewidth=0.8)
     ax.set_xlim(THRESHOLD_MIN / 1000 - 20, THRESHOLD_MAX / 1000 + 20)
     ax.set_ylim(0, max(totals) * 1.15)
+
+    fig.tight_layout()
+    tmp = chart.with_name(chart.name + ".tmp")
+    fig.savefig(tmp, format="png", dpi=200, facecolor="white", transparent=False)
+    plt.close(fig)
+    os.replace(tmp, chart)
+
+
+def draw_warmup(penalties: list[float], total_usd: float, chart: Path) -> None:
+    """Render the extra warm-up cost at each request after compaction.
+
+    ``penalties`` holds the USD per request above the steady-state cost for
+    request numbers 1..10; ``total_usd`` is their cumulative sum for one
+    compaction event.
+    """
+    ages = list(range(1, len(penalties) + 1))
+
+    fig, ax = plt.subplots(figsize=(11.5, 6.5), dpi=200, facecolor="white")
+    ax.set_facecolor("white")
+
+    ax.bar(ages, penalties, color=COLOR_LINE, width=0.65)
+    ax.set_title(
+        "Extra cost after compaction by request number",
+        fontsize=15,
+        pad=12,
+    )
+    ax.set_xlabel("Request number after compaction", fontsize=13)
+    ax.set_ylabel("Extra cost per request (USD)", fontsize=13)
+    ax.tick_params(labelsize=11)
+    ax.set_xticks(ages)
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"${value:.4f}"))
+    ax.grid(axis="y", color="#dddddd", linewidth=0.8)
+    ax.set_ylim(0, max(penalties) * 1.18)
+    ax.text(
+        0.98,
+        0.96,
+        f"Total over 10 requests: ${total_usd:.4f} per compaction",
+        transform=ax.transAxes,
+        ha="right",
+        va="top",
+        fontsize=11,
+    )
 
     fig.tight_layout()
     tmp = chart.with_name(chart.name + ".tmp")

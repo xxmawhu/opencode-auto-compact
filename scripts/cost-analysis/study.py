@@ -43,7 +43,7 @@ from pathlib import Path
 
 from loguru import logger
 
-from chart import draw_cost
+from chart import draw_cost, draw_warmup
 from hits import flat_hit_model, load_hit_model
 from jsonio import dumps as json_text
 from pricing import blended_price
@@ -63,6 +63,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SUMMARY = ROOT / "docs" / "cost-analysis" / "summary.json"
 MEASUREMENTS = ROOT / "docs" / "cost-analysis" / "measurements.json"
 CHART = ROOT / "docs" / "cost-analysis" / "cost-per-request-vs-threshold.png"
+WARMUP_CHART = ROOT / "docs" / "cost-analysis" / "post-compaction-warmup.png"
 DATA = ROOT / "docs" / "cost-analysis" / "per-request.json"
 LOG_DIR = ROOT / "log"
 
@@ -309,6 +310,15 @@ def run() -> None:
     }
     write_json(DATA, payload)
     draw_cost(points, CHART)
+    steady_uncached = post_compaction["steady_age_11_plus"][
+        "uncached_tokens_per_request"
+    ]
+    warmup_penalties = [
+        (row["uncached_tokens_per_request"] - steady_uncached) * price_gap / 1e6
+        for row in post_compaction["age_profile"]
+    ]
+    warmup_total_usd = fit["cumulative_excess_uncached_tokens"] * price_gap / 1e6
+    draw_warmup(warmup_penalties, warmup_total_usd, WARMUP_CHART)
 
     logger.info(
         "requests_to_1m={} default={}K per_request_usd={:.5f} compaction_share={:.1%} "
