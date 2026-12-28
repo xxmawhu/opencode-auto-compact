@@ -37,17 +37,23 @@ log_line() {
   printf '%s [%s] %s\n' "$(date -u +%FT%TZ)" "${level}" "$*" >>"${LOG}"
 }
 
-resolve_raise() {
-  local candidate
+resolve_status_cli() {
   # RAISE_OVERRIDE exists only so tests can inject a stub CLI; the scheduled
-  # job never sets it and falls through to the real binary.
-  for candidate in "${RAISE_OVERRIDE:-}" "${HOME}/.local/bin/raise-issue"; do
-    if [[ -n "${candidate}" && -x "${candidate}" ]]; then
-      printf '%s' "${candidate}"
-      return 0
+  # job never sets it and resolves the one real binary below. The platform
+  # status CLI is shard-issue (the old ~/.local/bin/raise-issue was retired;
+  # its absence broke every 09:20 snapshot from 2026-12-28, log line
+  # "FAILED raise-issue CLI not executable").
+  if [[ -n "${RAISE_OVERRIDE:-}" ]]; then
+    if [[ ! -x "${RAISE_OVERRIDE}" ]]; then
+      return 1
     fi
-  done
-  return 1
+    printf '%s' "${RAISE_OVERRIDE}"
+    return 0
+  fi
+  if [[ ! -x /usr/local/bin/shard-issue ]]; then
+    return 1
+  fi
+  printf '%s' /usr/local/bin/shard-issue
 }
 
 write_digest() {
@@ -76,15 +82,15 @@ main() {
     exit 0
   fi
 
-  local raise
-  raise="$(resolve_raise)" || {
-    log_line error "FAILED raise-issue CLI not executable"
+  local status_cli
+  status_cli="$(resolve_status_cli)" || {
+    log_line error "FAILED shard-issue CLI not executable"
     exit 0
   }
 
-  # Only UUID ids are real raise-issue records. The ledger also carries local
+  # Only UUID ids are real shard-issue records. The ledger also carries local
   # observation markers (local-*, observe-*, verify-*) that were never filed,
-  # so `raise-issue status` can never answer for them. Querying those produced
+  # so `shard-issue status` can never answer for them. Querying those produced
   # a permanent `FAILED status unreachable for 18 of 47` error line on every
   # run (first seen 2026-11-19 13:41), which the log audit then reported as a
   # real error of this project. Skip them by id shape instead of by target
@@ -111,7 +117,7 @@ print("SKIPPED\t" + str(len(rows) - len(real)))
     targets+=("${row#*$'\t'}")
   done
   if [[ "${skipped}" -gt 0 ]]; then
-    log_line info "skipped ${skipped} ledger rows without a raise-issue record (local observations)"
+    log_line info "skipped ${skipped} ledger rows without a shard-issue record (local observations)"
   fi
 
   if [[ ${#ids[@]} -eq 0 ]]; then
@@ -126,18 +132,18 @@ print("SKIPPED\t" + str(len(rows) - len(real)))
     replied="-"
     status="unreachable"
     local out attempt
-    # Retry once: the ZMQ server behind raise-issue occasionally fails a single
-    # query under cron load (2026-11-19 09:20 run reported all 14 issues as
-    # unreachable while a manual run at 09:23 succeeded). Without the retry a
-    # transient miss writes a false "all changed" digest into issues/.
-    # Loop bound is the literal set {1,2}: two attempts, then report and move on.
+    # Retry once: the status backend occasionally fails a single query under
+    # cron load (2026-11-19 09:20 run reported all 14 issues as unreachable
+    # while a manual run at 09:23 succeeded). Without the retry a transient
+    # miss writes a false "all changed" digest into issues/. Loop bound is the
+    # literal set {1,2}: two attempts, then report and move on.
     for attempt in 1 2; do
-      # `raise-issue` derives the caller project from the working directory.
+      # `shard-issue` derives the caller project from the working directory.
       # Cron runs this script without a cd, so the CLI saw `.../scripts` and
       # answered `STATUS DENIED: caller .../scripts is neither receiver nor
       # sender` for every id (2026-11-20 09:20: 40/40 unreachable). Run from
       # the project root so the caller is the registered sender project.
-      out="$(cd "${ROOT}" && "${raise}" status "${id}" 2>&1)" || true
+      out="$(cd "${ROOT}" && "${status_cli}" status "${id}" 2>&1)" || true
       if printf '%s\n' "${out}" | grep -q '^issue_id:'; then
         break
       fi
@@ -157,7 +163,7 @@ print("SKIPPED\t" + str(len(rows) - len(real)))
     elif printf '%s\n' "${out}" | grep -q 'not related to caller project'; then
       # The ledger also records issues that were forwarded to another
       # project (2026-11-24: 4f646127 was filed by a forwarder, so
-      # `raise-issue status` answers "Permission denied: issue ... is not
+      # `shard-issue status` answers "Permission denied: issue ... is not
       # related to caller project" — reproduced 3/3). That refusal is a
       # permanent ownership fact, not a query failure, so it must not be
       # reported as an unreachable issue: one such row produced a daily

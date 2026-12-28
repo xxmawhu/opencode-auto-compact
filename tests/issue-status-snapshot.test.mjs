@@ -55,10 +55,10 @@ function sandbox(prefix, { ledger } = {}) {
 function writeStubStable(dir) {
   // Every UUID id reports `done`, so the change set is non-empty and the first
   // run has a digest to publish; the second run must then see no movement.
-  // The stub also records its working directory: raise-issue derives the caller
+  // The stub also records its working directory: shard-issue derives the caller
   // project from cwd, and a cron run without a cd was denied for every id
   // (STATUS DENIED: caller .../scripts). Each query must run from the project root.
-  const stub = path.join(dir, "raise-issue");
+  const stub = path.join(dir, "shard-issue");
   fs.writeFileSync(
     stub,
     [
@@ -92,7 +92,7 @@ test("an unchanged status snapshot publishes no second digest", () => {
     assert.deepEqual(
       [...new Set(queriedFrom)],
       [box.root],
-      "every status query runs from the project root (raise-issue caller identity)",
+      "every status query runs from the project root (shard-issue caller identity)",
     );
     assert.ok(fs.existsSync(box.digest), "first run publishes a digest");
     const digestBefore = fs.readFileSync(box.digest, "utf8");
@@ -123,7 +123,7 @@ test("an unchanged status snapshot publishes no second digest", () => {
 //
 // The ledger keeps forwarded issues: our project filed 8112bdcb and a forwarder
 // copied it to hftapi/trade-rule-updater-2611 as 4f646127, so the record's
-// sender is not this project. `raise-issue status` then answers "Permission
+// sender is not this project. `shard-issue status` then answers "Permission
 // denied: issue … is not related to caller project" — reproduced 3/3 by hand —
 // while own issues answer normally. Counting that refusal as `unreachable`
 // turned a permanent ownership fact into one error line on every cron run.
@@ -136,7 +136,7 @@ test("a forwarded issue the caller cannot read is skipped, not reported as unrea
     ],
   });
   try {
-    const stub = path.join(box.root, "raise-issue");
+    const stub = path.join(box.root, "shard-issue");
     fs.writeFileSync(
       stub,
       [
