@@ -71,6 +71,21 @@ opencode plugin remove opencode-auto-compact
 
 更新和卸载后都需要重启 OpenCode。
 
+## 旧版迁移
+
+旧版源码复制安装已废弃，插件只通过 npm 包安装。安装或更新 npm 包时，若 OpenCode 配置目录可写，会自动清理旧版遗留的 `plugin/opencode-auto-compact*.ts` 与 `opencode-auto-compact-lib/`；其他插件与配置不受影响。配置目录只读（例如共享配置由属主只读挂载）时，由具备写权限的属主侧安装或发布链在配置源目录完成清理。
+
+插件不再生成带哈希后缀的入口文件名；缓存更新由 npm 包版本与宿主加载/重启完成。
+
+长驻 OpenCode server 在配置目录布局切换（旧版本地入口迁移到 npm 包，或配置目录挂载路径变化）后必须重启，否则进程仍沿用启动时解析的旧路径，可能持续报 `failed to load plugin`。可对照检查配置目录是否仍有旧入口：
+
+```sh
+ls "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/plugin"/opencode-auto-compact*.ts 2>/dev/null
+test -d "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/opencode-auto-compact-lib" && echo legacy-lib-present
+```
+
+重启后按「验证」确认 `auto-compact runtime activated` 新增且不再出现 `failed to load plugin`。
+
 ## 验证
 
 1. 重启 OpenCode。

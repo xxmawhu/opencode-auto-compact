@@ -1,6 +1,6 @@
 {
   "name": "opencode-auto-compact",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "OpenCode v2 plugin: compact an idle session once its context exceeds a fixed 200000-token threshold.",
   "type": "module",
   "license": "MIT",
@@ -30,6 +30,7 @@
   ],
   "sideEffects": false,
   "scripts": {
+    "postinstall": "node dist/migrate-legacy-cli.js",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src tests",
