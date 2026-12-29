@@ -27,6 +27,7 @@ const CHECK_SCRIPT = path.join(ROOT, "scripts", "check-issue-status.sh");
 const CLEANUP_SCRIPT = path.join(ROOT, "scripts", "cleanup-test-artifacts.sh");
 const OWNED_ID = "11111111-1111-4111-8111-111111111111";
 const FORWARDED_ID = "4f646127-9a0f-4bbf-9bdf-186649d4d960";
+const TOMBSTONED_ID = "22222222-2222-4222-8222-222222222222";
 const stamp = spawnSync("date", ["+%Y%m%d"], { encoding: "utf8" }).stdout.trim();
 
 function sandbox(prefix, { ledger } = {}) {
@@ -162,6 +163,61 @@ test("a forwarded issue the caller cannot read is skipped, not reported as unrea
     assert.match(log, new RegExp(`${FORWARDED_ID} .* status=unowned`));
     assert.ok(fs.existsSync(box.digest), "own issues still publish a digest");
     assert.doesNotMatch(fs.readFileSync(box.digest, "utf8"), new RegExp(FORWARDED_ID));
+  } finally {
+    fs.rmSync(box.root, { recursive: true, force: true });
+  }
+});
+
+// Regression test for the daily self-audit error line
+// `FAILED status unreachable for 92 of 100 issues` (2026-12-29 09:20).
+//
+// shard-issue tombstones terminal (done/closed) issues 30 days after their
+// last update; `status` answers `Issue not found` with exit code 6 by design.
+// The script used to classify only the caller-ownership refusal as permanent,
+// so every retained ledger row older than the retention window was retried
+// (2s sleep each, 3m11s total) and reported as a transport failure. A
+// tombstoned row must be logged as info, skipped from the change table, and
+// queried exactly once.
+test("a tombstoned issue (exit 6) is skipped once, not reported as unreachable", () => {
+  const box = sandbox("issue-status-tombstoned", {
+    ledger: [
+      { id: OWNED_ID, target: "owned" },
+      { id: TOMBSTONED_ID, target: "tombstoned" },
+    ],
+  });
+  try {
+    const queryLog = path.join(box.root, "stub-queries.log");
+    const stub = path.join(box.root, "shard-issue");
+    fs.writeFileSync(
+      stub,
+      [
+        "#!/bin/bash",
+        `printf "%s\\n" "$2" >> "${queryLog}"`,
+        `if [[ "$2" == "${TOMBSTONED_ID}" ]]; then`,
+        '  printf "❌ status failed: Issue not found: %s\\n" "$2" >&2',
+        "  exit 6",
+        "fi",
+        `printf 'issue_id:         %s\\nstatus:           done\\nreplied_at:       2026-11-19T00:00:00Z\\n' "$2"`,
+        "",
+      ].join("\n"),
+      { mode: 0o755 },
+    );
+    const run = runScript(box, stub, path.join(box.root, "stub-cwd.log"));
+    assert.equal(run.status, 0, run.stderr);
+
+    const log = fs.readFileSync(box.log, "utf8");
+    assert.doesNotMatch(log, /\[error\]/, "tombstone absence is not an error");
+    assert.match(log, new RegExp(`${TOMBSTONED_ID} .* status=tombstoned`));
+    assert.match(log, /skipped 1 tombstoned issue\(s\) absent from shard-issue/);
+    assert.ok(fs.existsSync(box.digest), "retained issues still publish a digest");
+    assert.doesNotMatch(fs.readFileSync(box.digest, "utf8"), new RegExp(TOMBSTONED_ID));
+
+    const queries = fs
+      .readFileSync(queryLog, "utf8")
+      .trim()
+      .split("\n")
+      .filter((id) => id === TOMBSTONED_ID);
+    assert.equal(queries.length, 1, "tombstoned query is not retried");
   } finally {
     fs.rmSync(box.root, { recursive: true, force: true });
   }

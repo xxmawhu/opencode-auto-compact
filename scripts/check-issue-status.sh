@@ -125,13 +125,13 @@ print("SKIPPED\t" + str(len(rows) - len(real)))
     exit 0
   fi
 
-  local -a changed=() unreachable=() unowned=()
+  local -a changed=() unreachable=() unowned=() tombstoned=()
   local i status replied
   for i in "${!ids[@]}"; do
     id="${ids[$i]}"
     replied="-"
     status="unreachable"
-    local out attempt
+    local out attempt rc not_found=0
     # Retry once: the status backend occasionally fails a single query under
     # cron load (2026-11-19 09:20 run reported all 14 issues as unreachable
     # while a manual run at 09:23 succeeded). Without the retry a transient
@@ -143,8 +143,20 @@ print("SKIPPED\t" + str(len(rows) - len(real)))
       # answered `STATUS DENIED: caller .../scripts is neither receiver nor
       # sender` for every id (2026-11-20 09:20: 40/40 unreachable). Run from
       # the project root so the caller is the registered sender project.
-      out="$(cd "${ROOT}" && "${status_cli}" status "${id}" 2>&1)" || true
+      rc=0
+      out="$(cd "${ROOT}" && "${status_cli}" status "${id}" 2>&1)" || rc=$?
       if printf '%s\n' "${out}" | grep -q '^issue_id:'; then
+        break
+      fi
+      # Exit code 6 (`Issue not found`) means the record is absent, not that
+      # the query failed. shard-issue tombstones terminal issues 30 days after
+      # their last update and answers code=6 for them by design (README
+      # "issue 定期清理"). Retrying is pointless and reporting it as
+      # unreachable turned 92 retained-ledger rows into a daily `[error]
+      # FAILED status unreachable` line (2026-12-29 09:20 snapshot, 3m11s of
+      # wasted 2s retries). Treat it as a permanent tombstone fact.
+      if [[ "${rc}" -eq 6 ]] || printf '%s\n' "${out}" | grep -q 'Issue not found'; then
+        not_found=1
         break
       fi
       # A refusal is final: retrying cannot make another project's issue
@@ -160,6 +172,8 @@ print("SKIPPED\t" + str(len(rows) - len(real)))
       status="$(printf '%s\n' "${out}" | awk '/^status:/{print $2; exit}')"
       replied="$(printf '%s\n' "${out}" | awk '/^replied_at:/{print $2; exit}')"
       [[ -n "${status}" ]] || status="unknown"
+    elif [[ "${not_found}" -eq 1 ]]; then
+      status="tombstoned"
     elif printf '%s\n' "${out}" | grep -q 'not related to caller project'; then
       # The ledger also records issues that were forwarded to another
       # project (2026-11-24: 4f646127 was filed by a forwarder, so
@@ -177,6 +191,8 @@ print("SKIPPED\t" + str(len(rows) - len(real)))
     # as an error so the outage stays visible in the run log.
     if [[ "${status}" == "unreachable" ]]; then
       unreachable+=("${id}")
+    elif [[ "${status}" == "tombstoned" ]]; then
+      tombstoned+=("${id}")
     elif [[ "${status}" == "unowned" ]]; then
       unowned+=("${id}")
     elif [[ "${status}" != "doing" || "${replied}" != "-" ]]; then
@@ -186,6 +202,10 @@ print("SKIPPED\t" + str(len(rows) - len(real)))
 
   if [[ ${#unowned[@]} -gt 0 ]]; then
     log_line info "skipped ${#unowned[@]} forwarded issue(s) not owned by caller: ${unowned[*]}"
+  fi
+
+  if [[ ${#tombstoned[@]} -gt 0 ]]; then
+    log_line info "skipped ${#tombstoned[@]} tombstoned issue(s) absent from shard-issue (terminal >30d retention)"
   fi
 
   if [[ ${#unreachable[@]} -gt 0 ]]; then
